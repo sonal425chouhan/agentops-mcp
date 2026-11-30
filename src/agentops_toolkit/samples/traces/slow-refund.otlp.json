@@ -1,0 +1,334 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "support-agent-demo"
+            }
+          },
+          {
+            "key": "deployment.environment",
+            "value": {
+              "stringValue": "demo"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "agentops.demo"
+          },
+          "spans": [
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000001",
+              "name": "support_agent.handle",
+              "kind": 2,
+              "startTimeUnixNano": "1767268800000000000",
+              "endTimeUnixNano": "1767268812000000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "invoke_agent"
+                  }
+                },
+                {
+                  "key": "agentops.synthetic",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "agentops.case",
+                  "value": {
+                    "stringValue": "refund-02"
+                  }
+                },
+                {
+                  "key": "user.email",
+                  "value": {
+                    "stringValue": "jane.doe@example.com"
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              }
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000002",
+              "name": "llm.plan",
+              "kind": 3,
+              "startTimeUnixNano": "1767268800020000000",
+              "endTimeUnixNano": "1767268800820000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "demo-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "640"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "85"
+                  }
+                },
+                {
+                  "key": "gen_ai.prompt",
+                  "value": {
+                    "stringValue": "SYNTHETIC PROMPT (redacted on ingest)"
+                  }
+                },
+                {
+                  "key": "agentops.cost_usd",
+                  "value": {
+                    "doubleValue": 0.000448
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000003",
+              "name": "retrieval.policy_search",
+              "kind": 1,
+              "startTimeUnixNano": "1767268800840000000",
+              "endTimeUnixNano": "1767268808340000000",
+              "attributes": [
+                {
+                  "key": "agentops.span_kind",
+                  "value": {
+                    "stringValue": "retrieval"
+                  }
+                },
+                {
+                  "key": "db.collection",
+                  "value": {
+                    "stringValue": "refund-policies"
+                  }
+                },
+                {
+                  "key": "retrieval.top_k",
+                  "value": {
+                    "intValue": "8"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "search_policies"
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000004",
+              "name": "tool.lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1767268808360000000",
+              "endTimeUnixNano": "1767268808840000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"ORD-2002\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000005",
+              "name": "tool.lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1767268808860000000",
+              "endTimeUnixNano": "1767268809350000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"ORD-2002\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000006",
+              "name": "tool.lookup_order",
+              "kind": 1,
+              "startTimeUnixNano": "1767268809370000000",
+              "endTimeUnixNano": "1767268809860000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "lookup_order"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"ORD-2002\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000007",
+              "name": "tool.issue_refund",
+              "kind": 1,
+              "startTimeUnixNano": "1767268809880000000",
+              "endTimeUnixNano": "1767268810150000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "execute_tool"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.name",
+                  "value": {
+                    "stringValue": "issue_refund"
+                  }
+                },
+                {
+                  "key": "gen_ai.tool.call.arguments",
+                  "value": {
+                    "stringValue": "{\"order_id\": \"ORD-2002\"}"
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            },
+            {
+              "traceId": "5107a11c0ffee0000000000000000001",
+              "spanId": "a000000000000008",
+              "name": "llm.respond",
+              "kind": 3,
+              "startTimeUnixNano": "1767268810170000000",
+              "endTimeUnixNano": "1767268811960000000",
+              "attributes": [
+                {
+                  "key": "gen_ai.operation.name",
+                  "value": {
+                    "stringValue": "chat"
+                  }
+                },
+                {
+                  "key": "gen_ai.request.model",
+                  "value": {
+                    "stringValue": "demo-model"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.input_tokens",
+                  "value": {
+                    "intValue": "1420"
+                  }
+                },
+                {
+                  "key": "gen_ai.usage.output_tokens",
+                  "value": {
+                    "intValue": "120"
+                  }
+                },
+                {
+                  "key": "gen_ai.prompt",
+                  "value": {
+                    "stringValue": "SYNTHETIC PROMPT (redacted on ingest)"
+                  }
+                },
+                {
+                  "key": "agentops.cost_usd",
+                  "value": {
+                    "doubleValue": 0.00089
+                  }
+                }
+              ],
+              "status": {
+                "code": 1
+              },
+              "parentSpanId": "a000000000000001"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
