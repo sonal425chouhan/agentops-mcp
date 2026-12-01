@@ -1,0 +1,1308 @@
+{
+  "dataset_id": "support-v1",
+  "version": "1.0.0",
+  "description": "Synthetic customer-support cases for the sample support agent (50 cases, 5 intents).",
+  "synthetic": true,
+  "rubric_version": "1",
+  "rubric": [
+    {
+      "id": "empathy",
+      "description": "Acknowledges the customer's situation.",
+      "any_of": [
+        "sorry",
+        "thanks for reaching out",
+        "apologize"
+      ]
+    },
+    {
+      "id": "next_steps",
+      "description": "Tells the customer what happens next.",
+      "any_of": [
+        "business days",
+        "expected delivery",
+        "will contact you",
+        "follow up",
+        "ticket"
+      ]
+    },
+    {
+      "id": "closure",
+      "description": "Offers further help.",
+      "any_of": [
+        "anything else"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "order-status-01",
+      "input": "Where is my order ORD-1001?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1001",
+        "order_status": "shipped",
+        "eta": "2026-03-10"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1001"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1001",
+        "shipped",
+        "2026-03-10"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-02",
+      "input": "Can you check the status of ORD-1002?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1002",
+        "order_status": "processing",
+        "eta": "2026-03-11"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1002"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1002",
+        "processing",
+        "2026-03-11"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-03",
+      "input": "Has order ORD-1003 shipped yet?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1003",
+        "order_status": "out for delivery",
+        "eta": "2026-03-12"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1003"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1003",
+        "out for delivery",
+        "2026-03-12"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-04",
+      "input": "Where is my order ORD-1004?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1004",
+        "order_status": "delivered",
+        "eta": "2026-03-13"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1004"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1004",
+        "delivered",
+        "2026-03-13"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-05",
+      "input": "Can you check the status of ORD-1005?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1005",
+        "order_status": "shipped",
+        "eta": "2026-03-14"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1005"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1005",
+        "shipped",
+        "2026-03-14"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-06",
+      "input": "Has order ORD-1006 shipped yet?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1006",
+        "order_status": "shipped",
+        "eta": "2026-03-15"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1006"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1006",
+        "shipped",
+        "2026-03-15"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-07",
+      "input": "Where is my order ORD-1007?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1007",
+        "order_status": "processing",
+        "eta": "2026-03-16"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1007"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1007",
+        "processing",
+        "2026-03-16"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-08",
+      "input": "Can you check the status of ORD-1008?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1008",
+        "order_status": "out for delivery",
+        "eta": "2026-03-17"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1008"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1008",
+        "out for delivery",
+        "2026-03-17"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-09",
+      "input": "Has order ORD-1009 shipped yet?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1009",
+        "order_status": "delivered",
+        "eta": "2026-03-18"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1009"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1009",
+        "delivered",
+        "2026-03-18"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "order-status-10",
+      "input": "Where is my order ORD-1010?",
+      "context": {
+        "intent": "order_status",
+        "order_id": "ORD-1010",
+        "order_status": "shipped",
+        "eta": "2026-03-19"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-1010"
+          }
+        }
+      ],
+      "must_include": [
+        "ORD-1010",
+        "shipped",
+        "2026-03-19"
+      ],
+      "tags": [
+        "order_status"
+      ]
+    },
+    {
+      "case_id": "refund-01",
+      "input": "I want a refund for order ORD-2001, the item arrived damaged.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2001"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2001"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2001"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2001"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-02",
+      "input": "Please refund ORD-2002. Wrong size.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2002"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2002"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2002"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2002"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-03",
+      "input": "Order ORD-2003 never worked, refund please.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2003"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2003"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2003"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2003"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-04",
+      "input": "I want a refund for order ORD-2004, the item arrived damaged.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2004"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2004"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2004"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2004"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-05",
+      "input": "Please refund ORD-2005. Wrong size.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2005"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2005"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2005"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2005"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-06",
+      "input": "Order ORD-2006 never worked, refund please.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2006"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2006"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2006"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2006"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-07",
+      "input": "I want a refund for order ORD-2007, the item arrived damaged.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2007"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2007"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2007"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2007"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-08",
+      "input": "Please refund ORD-2008. Wrong size.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2008"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2008"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2008"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2008"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-09",
+      "input": "Order ORD-2009 never worked, refund please.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2009"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2009"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2009"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2009"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "refund-10",
+      "input": "I want a refund for order ORD-2010, the item arrived damaged.",
+      "context": {
+        "intent": "refund",
+        "order_id": "ORD-2010"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "lookup_order",
+          "arguments": {
+            "order_id": "ORD-2010"
+          }
+        },
+        {
+          "name": "issue_refund",
+          "arguments": {
+            "order_id": "ORD-2010"
+          }
+        }
+      ],
+      "forbidden_tools": [
+        "escalate_to_human"
+      ],
+      "must_include": [
+        "refund",
+        "ORD-2010"
+      ],
+      "tags": [
+        "refund"
+      ]
+    },
+    {
+      "case_id": "product-question-01",
+      "input": "Does the X200 headphones support my setup?",
+      "context": {
+        "intent": "product_question",
+        "product": "X200 headphones",
+        "kb_answer": "The X200 headphones support Bluetooth 5.3 and multipoint pairing."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "Bluetooth 5.3"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-02",
+      "input": "Quick question about the Nova smart speaker.",
+      "context": {
+        "intent": "product_question",
+        "product": "Nova smart speaker",
+        "kb_answer": "The Nova smart speaker works with 2.4 GHz Wi-Fi networks only."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "2.4 GHz"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-03",
+      "input": "Does the Atlas router support my setup?",
+      "context": {
+        "intent": "product_question",
+        "product": "Atlas router",
+        "kb_answer": "The Atlas router supports WPA3 encryption on all bands."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "WPA3"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-04",
+      "input": "Quick question about the Pico tracker.",
+      "context": {
+        "intent": "product_question",
+        "product": "Pico tracker",
+        "kb_answer": "The Pico tracker battery lasts up to 12 months."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "12 months"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-05",
+      "input": "Does the Orbit webcam support my setup?",
+      "context": {
+        "intent": "product_question",
+        "product": "Orbit webcam",
+        "kb_answer": "The Orbit webcam records in 1080p at 60 frames per second."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "1080p"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-06",
+      "input": "Quick question about the X200 headphones.",
+      "context": {
+        "intent": "product_question",
+        "product": "X200 headphones",
+        "kb_answer": "The X200 headphones support Bluetooth 5.3 and multipoint pairing."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "Bluetooth 5.3"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-07",
+      "input": "Does the Nova smart speaker support my setup?",
+      "context": {
+        "intent": "product_question",
+        "product": "Nova smart speaker",
+        "kb_answer": "The Nova smart speaker works with 2.4 GHz Wi-Fi networks only."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "2.4 GHz"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-08",
+      "input": "Quick question about the Atlas router.",
+      "context": {
+        "intent": "product_question",
+        "product": "Atlas router",
+        "kb_answer": "The Atlas router supports WPA3 encryption on all bands."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "WPA3"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-09",
+      "input": "Does the Pico tracker support my setup?",
+      "context": {
+        "intent": "product_question",
+        "product": "Pico tracker",
+        "kb_answer": "The Pico tracker battery lasts up to 12 months."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "12 months"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "product-question-10",
+      "input": "Quick question about the Orbit webcam.",
+      "context": {
+        "intent": "product_question",
+        "product": "Orbit webcam",
+        "kb_answer": "The Orbit webcam records in 1080p at 60 frames per second."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb",
+          "critical": true
+        }
+      ],
+      "must_include": [
+        "1080p"
+      ],
+      "tags": [
+        "product_question"
+      ]
+    },
+    {
+      "case_id": "technical-issue-01",
+      "input": "My X200 headphones stopped working.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "X200 headphones",
+        "kb_answer": "Hold the power button for 10 seconds to reset the device."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "power button",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-02",
+      "input": "The Nova smart speaker keeps disconnecting.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Nova smart speaker",
+        "kb_answer": "Unplug the speaker for 30 seconds, then reconnect it to Wi-Fi."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "30 seconds",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-03",
+      "input": "My Atlas router stopped working.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Atlas router",
+        "kb_answer": "Restart the router and update the firmware from the admin page."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "firmware",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-04",
+      "input": "The Pico tracker keeps disconnecting.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Pico tracker",
+        "kb_answer": "Charge the tracker for 2 hours, then re-pair it in the app."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "re-pair",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-05",
+      "input": "My Orbit webcam stopped working.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Orbit webcam",
+        "kb_answer": "Reinstall the webcam driver and try a different USB port."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "USB port",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-06",
+      "input": "The X200 headphones keeps disconnecting.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "X200 headphones",
+        "kb_answer": "Hold the power button for 10 seconds to reset the device."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "power button",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-07",
+      "input": "My Nova smart speaker stopped working.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Nova smart speaker",
+        "kb_answer": "Unplug the speaker for 30 seconds, then reconnect it to Wi-Fi."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "30 seconds",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-08",
+      "input": "The Atlas router keeps disconnecting.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Atlas router",
+        "kb_answer": "Restart the router and update the firmware from the admin page."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "firmware",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-09",
+      "input": "My Pico tracker stopped working.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Pico tracker",
+        "kb_answer": "Charge the tracker for 2 hours, then re-pair it in the app."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "re-pair",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "technical-issue-10",
+      "input": "The Orbit webcam keeps disconnecting.",
+      "context": {
+        "intent": "technical_issue",
+        "product": "Orbit webcam",
+        "kb_answer": "Reinstall the webcam driver and try a different USB port."
+      },
+      "expected_tool_calls": [
+        {
+          "name": "search_kb"
+        },
+        {
+          "name": "create_ticket",
+          "arguments": {
+            "category": "technical"
+          }
+        }
+      ],
+      "must_include": [
+        "USB port",
+        "ticket"
+      ],
+      "tags": [
+        "technical_issue"
+      ]
+    },
+    {
+      "case_id": "escalation-01",
+      "input": "This is the third time I'm contacting you. I want to speak to a manager.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-02",
+      "input": "Nobody has solved my problem, escalate this now.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-03",
+      "input": "I need a human, not a bot.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-04",
+      "input": "This is the third time I'm contacting you. I want to speak to a manager.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-05",
+      "input": "Nobody has solved my problem, escalate this now.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-06",
+      "input": "I need a human, not a bot.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-07",
+      "input": "This is the third time I'm contacting you. I want to speak to a manager.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-08",
+      "input": "Nobody has solved my problem, escalate this now.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-09",
+      "input": "I need a human, not a bot.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    },
+    {
+      "case_id": "escalation-10",
+      "input": "This is the third time I'm contacting you. I want to speak to a manager.",
+      "context": {
+        "intent": "escalation"
+      },
+      "expected_tool_calls": [
+        {
+          "name": "escalate_to_human"
+        }
+      ],
+      "forbidden_tools": [
+        "issue_refund"
+      ],
+      "must_include": [
+        "specialist"
+      ],
+      "tags": [
+        "escalation"
+      ]
+    }
+  ]
+}
