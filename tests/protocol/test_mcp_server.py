@@ -56,6 +56,8 @@ async def test_discovery(services: Services) -> None:
         assert set(tools) >= EXPECTED_TOOLS
         assert tools["analyze_agent_trace"].annotations.read_only_hint is True
         assert tools["run_agent_evaluation"].output_schema is not None
+        assert "agent_parameters" in tools["run_agent_evaluation"].input_schema["properties"]
+        assert "generic_http" in str(tools["run_agent_evaluation"].input_schema["properties"]["agent_adapter"])
         templates = {t.uri_template for t in (await client.list_resource_templates()).resource_templates}
         assert templates >= EXPECTED_TEMPLATES
         resources = {str(r.uri) for r in (await client.list_resources()).resources}

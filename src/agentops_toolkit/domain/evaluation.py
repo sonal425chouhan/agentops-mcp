@@ -94,7 +94,7 @@ class Dataset(FrozenModel):
 class AgentRef(FrozenModel):
     """Reference to an agent adapter. Never a shell command."""
 
-    adapter: Literal["sample_support", "http"] = "sample_support"
+    adapter: Literal["sample_support", "http", "generic_http"] = "sample_support"
     prompt_version: str | None = Field(default=None, max_length=64)
     endpoint: str | None = Field(default=None, max_length=2048, description="HTTP adapter URL.")
     model: str | None = Field(default=None, max_length=128)
@@ -102,8 +102,8 @@ class AgentRef(FrozenModel):
 
     @model_validator(mode="after")
     def _check(self) -> AgentRef:
-        if self.adapter == "http" and not self.endpoint:
-            raise ValueError("endpoint is required for the http adapter")
+        if self.adapter in ("http", "generic_http") and not self.endpoint:
+            raise ValueError(f"endpoint is required for the {self.adapter} adapter")
         return self
 
     @property

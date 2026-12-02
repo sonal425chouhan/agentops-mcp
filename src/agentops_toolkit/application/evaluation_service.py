@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 
 from agentops_toolkit import __version__
 from agentops_toolkit.adapters.agent.base import AgentAdapter, AgentInvocationError, InvocationContext
+from agentops_toolkit.adapters.agent.generic_http import GenericHttpAdapter, resolve_mapping
 from agentops_toolkit.adapters.agent.http import HttpAgentAdapter
 from agentops_toolkit.adapters.agent.sample_support import SampleSupportAgent
 from agentops_toolkit.adapters.llm_judge.base import (
@@ -116,6 +117,15 @@ class EvaluationService:
         if ref.adapter == "sample_support":
             return SampleSupportAgent(ref.prompt_version or "v1")
         assert ref.endpoint is not None
+        if ref.adapter == "generic_http":
+            return GenericHttpAdapter(
+                ref.endpoint,
+                allowed_hosts=self.settings.allowed_agent_hosts,
+                timeout_seconds=self.settings.case_timeout_seconds,
+                mapping=resolve_mapping(ref.parameters),
+                parameters={"prompt_version": ref.prompt_version, "model": ref.model},
+                headers={k: v.get_secret_value() for k, v in self.settings.agent_headers.items()},
+            )
         return HttpAgentAdapter(
             ref.endpoint,
             allowed_hosts=self.settings.allowed_agent_hosts,

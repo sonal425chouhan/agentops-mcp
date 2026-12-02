@@ -99,6 +99,19 @@ def test_invalid_policy_and_malformed_json_exit_2(tmp_path: Path, capsys: pytest
     assert cli.main(["ingest-otlp", str(shape)]) == 2
 
 
+def test_agent_parameters_accepts_json_or_file(tmp_path: Path) -> None:
+    assert cli._load_json_object(None) is None
+    assert cli._load_json_object('{"preset": "fastapi_chat"}') == {"preset": "fastapi_chat"}
+    params = tmp_path / "params.json"
+    params.write_text("[1, 2]")
+    assert cli._load_json_object(f"@{params}") == [1, 2]
+
+
+def test_eval_rejects_non_object_agent_parameters(capsys: pytest.CaptureFixture[str]) -> None:
+    code, _ = run(capsys, "eval", "--agent-parameters", "[1]")
+    assert code == 2
+
+
 def test_invalid_settings_exit_2(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     monkeypatch.setenv("AGENTOPS_ALLOWED_AGENT_HOSTS", "not-a-json-list")
     get_settings.cache_clear()

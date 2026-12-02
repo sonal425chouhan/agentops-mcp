@@ -102,6 +102,27 @@ Then ask in plain language, for example: *"Evaluate support-v1 with prompts v1 a
 | Regression guard | `capture_agent_baseline`, `detect_agent_regressions`, `generate_release_assessment` | `regression://baselines/{id}`, `regression://reports/{assessment_id}` |
 | Utility | `list_artifacts`, `export_report` | `agentops://info` |
 
+### Evaluate an agent with a different HTTP shape
+
+Use `agent_adapter="generic_http"` with `agent_parameters` instead of writing a per-agent wrapper for common protocols:
+
+```json
+{
+  "dataset_id": "my-agent-v1",
+  "agent_adapter": "generic_http",
+  "endpoint": "http://127.0.0.1:8000/chat",
+  "agent_parameters": {
+    "preset": "fastapi_chat",
+    "request": {"message": "{{input}}"},
+    "response": {"output": "response"}
+  }
+}
+```
+
+Presets: `fastapi_chat` (`message`/`response`), `openai_chat` (`choices.0.message.content`), `ollama_chat` (`message.content` plus token counts) and `text_only` (plain response body). Templates support `{{input}}`, `{{case_id}}`, `{{run_id}}`, `{{trace_id}}`, `{{attempt}}`, `{{model}}`, `{{prompt_version}}`, `{{context.*}}` and `{{parameters.*}}`; response paths use dot notation with numeric indices. No expressions or shell commands are evaluated. The endpoint still requires `AGENTOPS_ALLOWED_AGENT_HOSTS`.
+
+CLI equivalent: `uv run agentops-toolkit eval --dataset my-agent-v1 --adapter generic_http --endpoint http://127.0.0.1:8000/chat --agent-parameters '{"preset":"fastapi_chat"}'` (or `@path/to/params.json`).
+
 ## Use it in CI
 
 ```bash

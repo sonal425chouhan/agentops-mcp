@@ -48,11 +48,16 @@ def register(server: MCPServer, services: Services) -> None:
         dataset_id: Annotated[str | None, Field(description="Registered dataset ID, e.g. 'support-v1'.")] = None,
         inline_cases: Annotated[list[EvalCase] | None, Field(description="Ad-hoc cases instead of a dataset.")] = None,
         agent_adapter: Annotated[
-            Literal["sample_support", "http"],
-            Field(description="'sample_support' = deterministic synthetic agent; 'http' = allow-listed endpoint."),
+            Literal["sample_support", "http", "generic_http"],
+            Field(
+                description=(
+                    "'sample_support' = deterministic synthetic agent; 'http' = canonical JSON contract; "
+                    "'generic_http' = allow-listed endpoint with configurable request/response mapping."
+                )
+            ),
         ] = "sample_support",
         prompt_version: Annotated[str | None, Field(description="Prompt/config version, e.g. 'v1', 'v2'.")] = None,
-        endpoint: Annotated[str | None, Field(description="HTTP agent URL (http adapter only).")] = None,
+        endpoint: Annotated[str | None, Field(description="HTTP agent URL (http/generic_http adapters only).")] = None,
         model: Annotated[str | None, Field(description="Model identifier passed to the agent.")] = None,
         repeat_count: Annotated[
             int, Field(ge=1, description="Runs per case for variance; capped by AGENTOPS_MAX_REPEAT_COUNT.")
@@ -74,6 +79,17 @@ def register(server: MCPServer, services: Services) -> None:
                 description=("Repeat-safe key: a second call with the same key returns the original run."),
             ),
         ] = None,
+        agent_parameters: Annotated[
+            dict[str, Any] | None,
+            Field(
+                description=(
+                    "Adapter-specific settings. For agent_adapter='generic_http': a preset plus "
+                    "'request' template and 'response' field paths, e.g. "
+                    "{'preset': 'fastapi_chat', 'request': {'message': '{{input}}'}, "
+                    "'response': {'output': 'response'}}."
+                )
+            ),
+        ] = None,
     ) -> EvaluationRunSummary:
         """Execute an evaluation dataset against an agent and persist an immutable run.
 
@@ -83,7 +99,13 @@ def register(server: MCPServer, services: Services) -> None:
         req = RunEvaluationRequest(
             dataset_id=dataset_id,
             inline_cases=inline_cases,
-            agent=AgentRef(adapter=agent_adapter, prompt_version=prompt_version, endpoint=endpoint, model=model),
+            agent=AgentRef(
+                adapter=agent_adapter,
+                prompt_version=prompt_version,
+                endpoint=endpoint,
+                model=model,
+                parameters=agent_parameters or {},
+            ),
             config=RunConfig(repeat_count=repeat_count, judge=judge, **({"metrics": metrics} if metrics else {})),
             idempotency_key=idempotency_key,
         )

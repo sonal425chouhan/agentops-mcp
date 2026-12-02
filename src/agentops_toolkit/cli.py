@@ -7,6 +7,7 @@ import asyncio
 import json
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
@@ -31,9 +32,10 @@ def _parser() -> argparse.ArgumentParser:
 
     e = sub.add_parser("eval", help="Run an evaluation and print the summary as JSON.")
     e.add_argument("--dataset", default="support-v1")
-    e.add_argument("--adapter", choices=["sample_support", "http"], default="sample_support")
+    e.add_argument("--adapter", choices=["sample_support", "http", "generic_http"], default="sample_support")
     e.add_argument("--prompt-version", default="v1")
     e.add_argument("--endpoint")
+    e.add_argument("--agent-parameters", help="JSON object (or @path) passed to the agent adapter.")
     e.add_argument("--repeat", type=int, default=1)
     e.add_argument("--judge", choices=["deterministic", "llm", "none"], default="deterministic")
 
@@ -74,12 +76,18 @@ def main(argv: list[str] | None = None) -> int:
             return _serve(settings)
 
         if args.command == "eval":
+            agent_parameters = _load_json_object(args.agent_parameters)
+            if agent_parameters is not None and not isinstance(agent_parameters, dict):
+                return _input_error("[validation_failed] --agent-parameters must be a JSON object")
             run = asyncio.run(
                 services.evaluation.run(
                     RunEvaluationRequest(
                         dataset_id=args.dataset,
                         agent=AgentRef(
-                            adapter=args.adapter, prompt_version=args.prompt_version, endpoint=args.endpoint
+                            adapter=args.adapter,
+                            prompt_version=args.prompt_version,
+                            endpoint=args.endpoint,
+                            parameters=agent_parameters or {},
                         ),
                         config=RunConfig(repeat_count=args.repeat, judge=args.judge),
                     )
@@ -138,6 +146,14 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         return _input_error(f"[io_error] {exc.strerror or exc}: {exc.filename or ''}".rstrip(": "))
     return 0
+
+
+def _load_json_object(raw: str | None) -> dict[str, Any] | list[Any] | str | int | float | bool | None:
+    if raw is None:
+        return None
+    text = Path(raw[1:]).read_text() if raw.startswith("@") else raw
+    value: Any = json.loads(text)
+    return cast(dict[str, Any] | list[Any] | str | int | float | bool | None, value)
 
 
 def _input_error(message: str) -> int:

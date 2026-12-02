@@ -33,6 +33,26 @@ Ask the client to call `list_artifacts` with `kind="datasets"`. It should return
 
 > Run an evaluation of the sample support agent on support-v1 with prompt v1 and then v2, and compare them.
 
+## Evaluating an arbitrary HTTP agent
+
+For agents that do not speak the toolkit's canonical HTTP contract, call `run_agent_evaluation` with
+`agent_adapter="generic_http"` and an `agent_parameters` mapping instead of adding a wrapper:
+
+```json
+{
+  "dataset_id": "my-agent-v1",
+  "agent_adapter": "generic_http",
+  "endpoint": "http://127.0.0.1:8000/chat",
+  "agent_parameters": {
+    "preset": "fastapi_chat",
+    "response": {"output": "response"}
+  }
+}
+```
+
+Presets are `fastapi_chat`, `openai_chat`, `ollama_chat` and `text_only`; `request` and `response`
+override preset fields. Keep `AGENTOPS_ALLOWED_AGENT_HOSTS` set to the agent host.
+
 ## Troubleshooting
 
 | Symptom | Cause / fix |

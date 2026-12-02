@@ -1,5 +1,7 @@
 """HTTP agent endpoint adapter.
 
+For agents with a different JSON shape, use ``adapters.agent.generic_http`` instead.
+
 Contract (JSON over POST):
 
 Request:  {"input": str, "context": {...}, "case_id": str, "run_id": str,
@@ -78,16 +80,7 @@ class HttpAgentAdapter:
     async def aclose(self) -> None:
         await self._client.aclose()
 
-    async def invoke(self, case: EvalCase, ctx: InvocationContext) -> AgentResponse:
-        payload = {
-            "input": case.input,
-            "context": case.context,
-            "case_id": case.case_id,
-            "run_id": ctx.run_id,
-            "attempt": ctx.attempt,
-            "trace_id": ctx.trace_id,
-            "parameters": self.parameters,
-        }
+    async def _post(self, payload: dict[str, Any]) -> tuple[httpx.Response, float]:
         started = time.perf_counter()
         try:
             resp = await self._client.post(self.endpoint, json=payload, headers=self._headers)
@@ -107,6 +100,19 @@ class HttpAgentAdapter:
             )
         if resp.status_code >= 400:
             raise AgentInvocationError(f"Agent endpoint returned HTTP {resp.status_code}")
+        return resp, elapsed_ms
+
+    async def invoke(self, case: EvalCase, ctx: InvocationContext) -> AgentResponse:
+        payload = {
+            "input": case.input,
+            "context": case.context,
+            "case_id": case.case_id,
+            "run_id": ctx.run_id,
+            "attempt": ctx.attempt,
+            "trace_id": ctx.trace_id,
+            "parameters": self.parameters,
+        }
+        resp, elapsed_ms = await self._post(payload)
 
         try:
             body = resp.json()
