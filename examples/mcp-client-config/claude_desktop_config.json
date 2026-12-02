@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "agentops-toolkit": {
+      "command": "uv",
+      "args": ["run", "--directory", "/absolute/path/to/agentops-toolkit", "agentops-toolkit", "serve"],
+      "env": {
+        "AGENTOPS_DATA_DIR": "/absolute/path/to/agentops-toolkit/.agentops-data",
+        "AGENTOPS_LOG_LEVEL": "INFO"
+      }
+    }
+  }
+}

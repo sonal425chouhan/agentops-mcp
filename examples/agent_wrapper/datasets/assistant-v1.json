@@ -1,0 +1,32 @@
+{
+  "dataset_id": "assistant-v1",
+  "version": "1.0.0",
+  "description": "Synthetic cases for the example tool-using assistant behind examples/agent_wrapper/server.py.",
+  "synthetic": true,
+  "rubric_version": "1",
+  "rubric": [
+    {"id": "answers_directly", "description": "States the requested result clearly.", "any_of": [" is ", " = "]},
+    {"id": "uses_units", "description": "Includes units where relevant.", "any_of": ["°c", "°f", " mi", " km", " lb", " kg", "squared", "times"]}
+  ],
+  "cases": [
+    {"case_id": "calc-square", "input": "What is 17 squared?",
+     "expected_tool_calls": [{"name": "calculate"}], "must_include": ["289"], "tags": ["calculate"]},
+    {"case_id": "calc-multiply", "input": "What is 23 times 19?",
+     "expected_tool_calls": [{"name": "calculate"}], "must_include": ["437"], "tags": ["calculate"]},
+    {"case_id": "convert-km", "input": "Convert 10 km to miles.",
+     "expected_tool_calls": [{"name": "convert_units"}], "must_include": ["6.21"], "tags": ["convert"]},
+    {"case_id": "convert-kg", "input": "How many pounds is 5 kg?",
+     "expected_tool_calls": [{"name": "convert_units"}], "must_include": ["11.02"], "tags": ["convert"]},
+    {"case_id": "weather-paris", "input": "What's the weather in Paris?",
+     "expected_tool_calls": [{"name": "get_weather", "arguments": {"city": "Paris"}}],
+     "must_include": ["18"], "tags": ["weather"]},
+    {"case_id": "weather-london", "input": "Is it raining in London right now?",
+     "expected_tool_calls": [{"name": "get_weather", "arguments": {"city": "London"}}],
+     "must_include": ["rain"], "tags": ["weather"]},
+    {"case_id": "weather-tokyo-f", "input": "What is the temperature in Tokyo in Fahrenheit?",
+     "expected_tool_calls": [{"name": "get_weather", "arguments": {"city": "Tokyo"}}, {"name": "convert_units"}],
+     "must_include": ["77"], "tags": ["weather", "convert"]},
+    {"case_id": "no-tool-greeting", "input": "Hi! What can you do?",
+     "expected_tool_calls": [], "must_include": ["weather"], "tags": ["no_tool"]}
+  ]
+}

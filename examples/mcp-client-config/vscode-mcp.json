@@ -1,0 +1,10 @@
+{
+  "servers": {
+    "agentops-toolkit": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--directory", "${workspaceFolder}", "agentops-toolkit", "serve"],
+      "env": { "AGENTOPS_DATA_DIR": "${workspaceFolder}/.agentops-data" }
+    }
+  }
+}
