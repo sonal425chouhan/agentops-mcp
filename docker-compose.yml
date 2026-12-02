@@ -1,0 +1,18 @@
+# Reproducible demo:  docker compose run --rm demo
+# MCP server (STDIO): docker compose run --rm -T server
+services:
+  demo:
+    build: .
+    command: ["demo"]
+    volumes:
+      - agentops-data:/data
+
+  server:
+    build: .
+    command: ["serve"]
+    stdin_open: true
+    volumes:
+      - agentops-data:/data
+
+volumes:
+  agentops-data:

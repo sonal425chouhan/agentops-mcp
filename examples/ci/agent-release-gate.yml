@@ -1,0 +1,32 @@
+# Example: block a release when an agent change regresses against a stored baseline.
+# Copy to .github/workflows/ in the repository that owns the agent and adapt the
+# evaluation step to call your agent (http adapter + AGENTOPS_ALLOWED_AGENT_HOSTS).
+name: agent-release-gate
+
+on:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      AGENTOPS_DATA_DIR: .agentops-data          # restore from cache/artifact storage in real use
+      BASELINE_ID: ${{ vars.AGENTOPS_BASELINE_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # The agent's repository does not depend on the toolkit: install it as a tool.
+      # Replace the source with your toolkit location (git URL or path) and pin a version.
+      - run: uv tool install agentops-toolkit --from "git+https://example.invalid/your-org/agentops-toolkit@v0.1.0"
+      - name: Evaluate candidate
+        id: eval
+        run: |
+          RUN_ID=$(agentops-toolkit eval --dataset support-v1 --prompt-version v2 | jq -r .run_id)
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+      - name: Release gate (exit 1 on block)
+        run: agentops-toolkit gate --baseline "$BASELINE_ID" --run "${{ steps.eval.outputs.run_id }}" --real
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agentops-reports
+          path: .agentops-data/exports/
