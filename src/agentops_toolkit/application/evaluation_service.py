@@ -56,6 +56,8 @@ from agentops_toolkit.storage.artifacts import ArtifactRepository
 
 log = logging.getLogger(__name__)
 
+_KEY_NAMESPACE = "evaluation_runs"
+
 
 class RunEvaluationRequest(FrozenModel):
     dataset_id: str | None = Field(default=None, description="ID of a registered dataset.")
@@ -173,12 +175,12 @@ class EvaluationService:
             raise ValidationFailedError(f"repeat_count exceeds limit {self.settings.max_repeat_count}.")
         dataset = self._resolve_dataset(req)
         run_id = new_id("run")
+        fingerprint = request_fingerprint(req)
 
         if req.idempotency_key:
-            existing = self.store.lookup_key("evaluation_runs", req.idempotency_key)
-            if existing and self.store.exists("runs", existing):
-                log.info("idempotent replay", extra={"run_id": existing})
-                return self.store.get("runs", existing, EvaluationRun)
+            replay = self._replay(req.idempotency_key, fingerprint)
+            if replay is not None:
+                return replay
 
         # Build adapters before claiming the key, so configuration errors never lock it.
         judge = self._judge_factory(cfg.judge) if "rubric" in cfg.metrics else None
@@ -191,23 +193,60 @@ class EvaluationService:
 
         try:
             if req.idempotency_key:
-                claimed = self.store.claim_key("evaluation_runs", req.idempotency_key, run_id)
-                if claimed != run_id:
-                    if self.store.exists("runs", claimed):
-                        log.info("idempotent replay", extra={"run_id": claimed})
-                        return self.store.get("runs", claimed, EvaluationRun)
-                    raise ConflictError(f"A run with this idempotency key is in progress: {claimed}.")
+                replay = self._claim(req.idempotency_key, run_id, fingerprint)
+                if replay is not None:
+                    return replay
             try:
                 return await self._execute(run_id, req, dataset, agent, judge)
             except BaseException:
                 # The run was not stored: free the key so a corrected request can reuse it.
                 if req.idempotency_key:
-                    self.store.release_key("evaluation_runs", req.idempotency_key, run_id)
+                    self.store.release_key(_KEY_NAMESPACE, req.idempotency_key, run_id)
                 raise
         finally:
             await agent.aclose()
             if judge is not None:
                 await judge.aclose()
+
+    # ------------------------------------------------------------------ idempotency
+
+    def _replay(self, key: str, fingerprint: str) -> EvaluationRun | None:
+        """The stored run for ``key`` if it exists. A key reused for a different request is refused."""
+        binding = self.store.key_binding(_KEY_NAMESPACE, key)
+        if binding is None:
+            return None
+        if binding.fingerprint is not None and binding.fingerprint != fingerprint:
+            raise ConflictError(
+                "This idempotency key was already used for a different request; use a new key.",
+                details={"run_id": binding.value},
+            )
+        if self.store.exists("runs", binding.value):
+            log.info("idempotent replay", extra={"run_id": binding.value})
+            return self.store.get("runs", binding.value, EvaluationRun)
+        return None
+
+    def _claim(self, key: str, run_id: str, fingerprint: str) -> EvaluationRun | None:
+        """Claim ``key`` for ``run_id``. Returns a stored run to replay instead, if there is one.
+
+        A claim whose run was never stored (the process died mid-run) is released once it is
+        older than ``idempotency_claim_ttl_seconds``, so a crash cannot lock a key forever.
+        """
+        for _ in range(2):
+            claimed = self.store.claim_key(_KEY_NAMESPACE, key, run_id, fingerprint=fingerprint)
+            if claimed == run_id:
+                return None
+            replay = self._replay(key, fingerprint)
+            if replay is not None:
+                return replay
+            binding = self.store.key_binding(_KEY_NAMESPACE, key)
+            if binding is None:  # released in the meantime: try again
+                continue
+            age = time.time() - binding.claimed_at if binding.claimed_at is not None else 0.0
+            if age < self.settings.idempotency_claim_ttl_seconds:
+                raise ConflictError(f"A run with this idempotency key is in progress: {binding.value}.")
+            log.warning("releasing stale idempotency claim", extra={"run_id": binding.value, "age_s": round(age)})
+            self.store.release_key(_KEY_NAMESPACE, key, binding.value)
+        raise ConflictError("Could not claim the idempotency key; retry the request.")
 
     async def _execute(
         self, run_id: str, req: RunEvaluationRequest, dataset: Dataset, agent: AgentAdapter, judge: Judge | None
@@ -558,6 +597,11 @@ class EvaluationService:
             cases=views,
             failure_reason_counts=dict(sorted(counts.items(), key=lambda kv: -kv[1])),
         )
+
+
+def request_fingerprint(req: RunEvaluationRequest) -> str:
+    """Identifies what a request asks for, ignoring its idempotency key."""
+    return stable_hash(req.model_dump(mode="json", exclude={"idempotency_key"}), length=32)
 
 
 # --------------------------------------------------------------------------- persistence redaction

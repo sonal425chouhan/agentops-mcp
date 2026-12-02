@@ -14,7 +14,7 @@ from agentops_toolkit.adapters.llm_judge.base import LiteLLMJudge, OllamaJudge
 from agentops_toolkit.application.container import Services
 from agentops_toolkit.application.evaluation_service import EvaluationService, RunEvaluationRequest
 from agentops_toolkit.config import Settings
-from agentops_toolkit.domain.common import ValidationFailedError
+from agentops_toolkit.domain.common import ConflictError, ValidationFailedError
 from agentops_toolkit.domain.evaluation import AgentRef, EvalCase, EvaluationRun, RunConfig, ToolCall
 from agentops_toolkit.domain.traces import Trace
 
@@ -64,9 +64,35 @@ async def test_failed_cases_include_evidence(services: Services) -> None:
 
 async def test_idempotency_key_returns_original_run(services: Services) -> None:
     a = await services.evaluation.run(req(idempotency_key="key-1"))
-    b = await services.evaluation.run(req(idempotency_key="key-1", agent=AgentRef(prompt_version="v2")))
+    b = await services.evaluation.run(req(idempotency_key="key-1"))
     assert a.run_id == b.run_id
     assert len(services.store.list_ids("runs")) == 1
+
+
+async def test_idempotency_key_reused_for_a_different_request_is_refused(services: Services) -> None:
+    good = await services.evaluation.run(req(idempotency_key="key-1", agent=AgentRef(prompt_version="v1")))
+    # A faulty candidate must never be answered with the known-good run.
+    with pytest.raises(ConflictError, match="different request"):
+        await services.evaluation.run(req(idempotency_key="key-1", agent=AgentRef(prompt_version="v3-faulty")))
+    assert services.store.list_ids("runs") == [good.run_id]
+
+
+async def test_in_progress_claim_conflicts_but_stale_claim_is_released(
+    settings: Settings, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from agentops_toolkit.application.evaluation_service import request_fingerprint
+
+    request = req(idempotency_key="k-crash")
+    # Simulate a process that claimed the key and died before storing its run.
+    services.store.claim_key("evaluation_runs", "k-crash", "run_dead", fingerprint=request_fingerprint(request))
+    with pytest.raises(ConflictError, match="in progress"):
+        await services.evaluation.run(request)
+
+    later = settings.model_copy(update={"idempotency_claim_ttl_seconds": 1e-9})
+    svc = EvaluationService(later, services.store, services.datasets)
+    run = await svc.run(request)
+    assert run.run_id != "run_dead"
+    assert services.store.lookup_key("evaluation_runs", "k-crash") == run.run_id
 
 
 async def test_inline_cases_and_limits(services: Services, settings: Settings) -> None:
@@ -452,7 +478,7 @@ async def test_failed_setup_does_not_lock_idempotency_key(services: Services) ->
         await services.evaluation.run(req(agent=AgentRef(prompt_version="v9"), idempotency_key="k1"))
     run = await services.evaluation.run(req(agent=AgentRef(prompt_version="v1"), idempotency_key="k1"))
     assert run.status == "completed"
-    again = await services.evaluation.run(req(agent=AgentRef(prompt_version="v2"), idempotency_key="k1"))
+    again = await services.evaluation.run(req(agent=AgentRef(prompt_version="v1"), idempotency_key="k1"))
     assert again.run_id == run.run_id
 
 

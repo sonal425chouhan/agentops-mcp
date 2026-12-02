@@ -46,6 +46,11 @@ class Settings(BaseSettings):
     max_trace_spans: int = Field(default=5000, ge=1)
     max_payload_bytes: int = Field(default=2_000_000, ge=1)
     max_result_items: int = Field(default=50, ge=1)
+    idempotency_claim_ttl_seconds: float = Field(
+        default=6 * 3600,
+        gt=0,
+        description="An idempotency claim whose run was never stored is released after this long (crash recovery).",
+    )
 
     # Privacy
     store_prompt_content: bool = Field(

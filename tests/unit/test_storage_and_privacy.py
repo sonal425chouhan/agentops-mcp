@@ -48,6 +48,16 @@ def test_claim_key_is_first_writer_wins(tmp_path: Path) -> None:
     assert store.lookup_key("ns", "other") is None
 
 
+def test_key_binding_records_fingerprint_and_claim_time(tmp_path: Path) -> None:
+    store = FileArtifactStore(tmp_path)
+    store.claim_key("ns", "k", "v1", fingerprint="abc")
+    binding = store.key_binding("ns", "k")
+    assert binding is not None
+    assert (binding.value, binding.fingerprint) == ("v1", "abc")
+    assert binding.claimed_at is not None
+    assert store.key_binding("ns", "other") is None
+
+
 def test_redaction() -> None:
     data = redact_mapping(
         {

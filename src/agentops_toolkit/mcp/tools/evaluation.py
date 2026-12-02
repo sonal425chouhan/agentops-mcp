@@ -76,7 +76,10 @@ def register(server: MCPServer, services: Services) -> None:
             str | None,
             Field(
                 max_length=200,
-                description=("Repeat-safe key: a second call with the same key returns the original run."),
+                description=(
+                    "Repeat-safe key: repeating the same request with the same key returns the original "
+                    "run; reusing the key for a different request is refused."
+                ),
             ),
         ] = None,
         agent_parameters: Annotated[
