@@ -120,12 +120,13 @@ class EvaluationService:
             return SampleSupportAgent(ref.prompt_version or "v1")
         assert ref.endpoint is not None
         if ref.adapter == "generic_http":
+            mapping = resolve_mapping(ref.parameters)
             return GenericHttpAdapter(
                 ref.endpoint,
                 allowed_hosts=self.settings.allowed_agent_hosts,
                 timeout_seconds=self.settings.case_timeout_seconds,
-                mapping=resolve_mapping(ref.parameters),
-                parameters={"prompt_version": ref.prompt_version, "model": ref.model},
+                mapping=mapping,
+                parameters={**mapping.parameters, "prompt_version": ref.prompt_version, "model": ref.model},
                 headers={k: v.get_secret_value() for k, v in self.settings.agent_headers.items()},
             )
         return HttpAgentAdapter(

@@ -12,7 +12,7 @@ import json
 import re
 from typing import Any, Literal
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from agentops_toolkit.adapters.agent.base import AgentInvocationError, AgentResponse, InvocationContext
 from agentops_toolkit.adapters.agent.http import HttpAgentAdapter
@@ -76,6 +76,8 @@ _PRESETS: dict[str, dict[str, Any]] = {
 
 _PLACEHOLDER = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)\s*\}\}")
 _MISSING = object()
+_SCALAR_PLACEHOLDERS = frozenset({"input", "case_id", "run_id", "trace_id", "attempt", "prompt_version", "model"})
+_NESTED_PLACEHOLDERS = frozenset({"context", "parameters"})
 
 
 class GenericHttpResponseMapping(FrozenModel):
@@ -95,6 +97,32 @@ class GenericHttpResponseMapping(FrozenModel):
 class GenericHttpMapping(FrozenModel):
     request: dict[str, Any]
     response: GenericHttpResponseMapping
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
+def _placeholders(node: Any) -> list[str]:
+    if isinstance(node, dict):
+        return [name for value in node.values() for name in _placeholders(value)]
+    if isinstance(node, list):
+        return [name for value in node for name in _placeholders(value)]
+    if isinstance(node, str):
+        return _PLACEHOLDER.findall(node)
+    return []
+
+
+def _check_template(request: dict[str, Any]) -> None:
+    """Reject unknown placeholders before any case runs, so a typo is an input error."""
+    for name in _placeholders(request):
+        root, _, rest = name.partition(".")
+        if root in _NESTED_PLACEHOLDERS:
+            continue
+        if root not in _SCALAR_PLACEHOLDERS:
+            allowed = ", ".join(sorted(_SCALAR_PLACEHOLDERS | {"context.*", "parameters.*"}))
+            raise ValidationFailedError(
+                f"Unknown placeholder {{{{{name}}}}} in agent request template; use one of: {allowed}"
+            )
+        if rest:
+            raise ValidationFailedError(f"Placeholder {{{{{name}}}}} cannot index a scalar value")
 
 
 def resolve_mapping(parameters: dict[str, Any]) -> GenericHttpMapping:
@@ -104,7 +132,7 @@ def resolve_mapping(parameters: dict[str, Any]) -> GenericHttpMapping:
     if preset is not None and preset not in _PRESETS:
         allowed = ", ".join(sorted(_PRESETS))
         raise ValidationFailedError(f"Unknown generic_http preset {preset!r}; expected one of: {allowed}")
-    unknown = sorted(set(raw) - {"request", "response"})
+    unknown = sorted(set(raw) - {"request", "response", "parameters"})
     if unknown:
         raise ValidationFailedError(f"Unknown generic_http parameter(s): {', '.join(unknown)}")
 
@@ -113,7 +141,15 @@ def resolve_mapping(parameters: dict[str, Any]) -> GenericHttpMapping:
     resolved_response = {**_DEFAULT_RESPONSE, **base.get("response", {}), **(raw.get("response") or {})}
     if raw.get("request") is not None:
         resolved_request = raw["request"]
-    return GenericHttpMapping.model_validate({"request": resolved_request, "response": resolved_response})
+    if not isinstance(resolved_request, dict):
+        raise ValidationFailedError("generic_http 'request' must be a JSON object template")
+    extra = raw.get("parameters") or {}
+    if not isinstance(extra, dict):
+        raise ValidationFailedError("generic_http 'parameters' must be a JSON object")
+    _check_template(resolved_request)
+    return GenericHttpMapping.model_validate(
+        {"request": resolved_request, "response": resolved_response, "parameters": extra}
+    )
 
 
 def _path(value: Any, path: str) -> Any:
@@ -143,9 +179,15 @@ def _required_path(value: Any, path: str, *, label: str) -> Any:
 
 def _lookup(name: str, values: dict[str, Any]) -> Any:
     root, _, rest = name.partition(".")
-    if root in ("context", "parameters"):
+    if root in _NESTED_PLACEHOLDERS:
         source = values[root]
-        return _path(source, rest) if rest else source
+        found = _path(source, rest) if rest else source
+        if found is _MISSING:
+            # Depends on the case's data, so it fails this case only (not the configuration).
+            raise AgentInvocationError(
+                f"Request template placeholder {{{{{name}}}}} has no value for case {values['case_id']!r}"
+            )
+        return found
     if root not in values:
         raise ValidationFailedError(f"Unknown placeholder {{{{{name}}}}} in agent request template")
     if rest:
@@ -167,7 +209,9 @@ def _render(node: Any, values: dict[str, Any]) -> Any:
     def replace(match: re.Match[str]) -> str:
         value = _lookup(match.group(1), values)
         if isinstance(value, dict | list):
-            raise ValidationFailedError("Cannot interpolate an object into a request string; use a whole placeholder")
+            raise AgentInvocationError(
+                f"Cannot interpolate the object {{{{{match.group(1)}}}}} into a request string; use a whole placeholder"
+            )
         return "" if value is None else str(value)
 
     return _PLACEHOLDER.sub(replace, node)
@@ -200,6 +244,13 @@ class GenericHttpAdapter(HttpAgentAdapter):
     def __init__(self, *args: Any, mapping: GenericHttpMapping, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.mapping = mapping
+        # parameters.* values are fixed for the whole run: check them now, not once per case.
+        for name in _placeholders(mapping.request):
+            root, _, rest = name.partition(".")
+            if root == "parameters" and rest and _path(self.parameters, rest) is _MISSING:
+                raise ValidationFailedError(
+                    f"Placeholder {{{{{name}}}}} has no value; add it under agent_parameters.parameters"
+                )
 
     async def invoke(self, case: EvalCase, ctx: InvocationContext) -> AgentResponse:
         values: dict[str, Any] = {
@@ -229,7 +280,9 @@ class GenericHttpAdapter(HttpAgentAdapter):
                 body = resp.json()
             except ValueError as exc:
                 raise AgentInvocationError("Agent endpoint returned invalid JSON", invalid_response=True) from exc
-            output = str(_required_path(body, mapping.output or "output", label="output"))
+            found = _required_path(body, mapping.output or "output", label="output")
+            # A tool-calling chat reply has "content": null; that is an empty answer, not "None".
+            output = "" if found is None else str(found)
 
         try:
             tool_calls = self._tool_calls(body, mapping)

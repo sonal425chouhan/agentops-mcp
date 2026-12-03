@@ -119,7 +119,9 @@ Use `agent_adapter="generic_http"` with `agent_parameters` instead of writing a 
 }
 ```
 
-Presets: `fastapi_chat` (`message`/`response`), `openai_chat` (`choices.0.message.content`), `ollama_chat` (`message.content` plus token counts) and `text_only` (plain response body). Templates support `{{input}}`, `{{case_id}}`, `{{run_id}}`, `{{trace_id}}`, `{{attempt}}`, `{{model}}`, `{{prompt_version}}`, `{{context.*}}` and `{{parameters.*}}`; response paths use dot notation with numeric indices. No expressions or shell commands are evaluated. The endpoint still requires `AGENTOPS_ALLOWED_AGENT_HOSTS`.
+Presets: `fastapi_chat` (`message`/`response`), `openai_chat` (`choices.0.message.content`), `ollama_chat` (`message.content` plus token counts) and `text_only` (plain response body). The presets read the *final* reply of an agent endpoint that runs its own tools; a bare chat-completions endpoint only returns tool-call requests, so evaluate it through a wrapper instead.
+
+Templates support `{{input}}`, `{{case_id}}`, `{{run_id}}`, `{{trace_id}}`, `{{attempt}}`, `{{model}}`, `{{prompt_version}}`, `{{context.*}}` and `{{parameters.*}}`, where custom parameters go under `agent_parameters.parameters` (for example `{"parameters": {"tenant": "acme"}}`). Unknown placeholders and missing `parameters.*` values are rejected before any case runs; a `context.*` value missing from one case fails only that case. Response paths use dot notation with numeric indices. No expressions or shell commands are evaluated. The endpoint still requires `AGENTOPS_ALLOWED_AGENT_HOSTS`.
 
 CLI equivalent: `uv run agentops-toolkit eval --dataset my-agent-v1 --adapter generic_http --endpoint http://127.0.0.1:8000/chat --agent-parameters '{"preset":"fastapi_chat"}'` (or `@path/to/params.json`).
 
