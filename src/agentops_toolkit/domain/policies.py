@@ -11,7 +11,15 @@ from agentops_toolkit.domain.common import Evidence, FrozenModel, stable_hash
 from agentops_toolkit.domain.regression import MetricChange, RegressionReport
 
 Decision = Literal["pass", "warn", "block"]
+PolicySource = Literal["default", "server", "caller", "file"]
 _RANK: dict[Decision, int] = {"pass": 0, "warn": 1, "block": 2}
+_THRESHOLD_RULES = (
+    "task_success_drop",
+    "critical_tool_regressions",
+    "latency_p95_increase_pct",
+    "cost_increase_pct",
+    "output_drift_cases",
+)
 
 
 class Threshold(FrozenModel):
@@ -41,6 +49,24 @@ class ReleasePolicy(FrozenModel):
     def policy_hash(self) -> str:
         return stable_hash(self)
 
+    def loosened_relative_to(self, base: ReleasePolicy) -> list[str]:
+        """Every way this policy is more lenient than ``base`` (empty when at least as strict).
+
+        A threshold is stricter when it is lower; a disabled threshold (None) is the most lenient.
+        """
+        out: list[str] = []
+        for rule in _THRESHOLD_RULES:
+            mine, theirs = getattr(self, rule), getattr(base, rule)
+            for level in ("warn", "block"):
+                b, c = getattr(theirs, level), getattr(mine, level)
+                if b is not None and (c is None or c > b):
+                    out.append(f"{rule}.{level}: {c} is more lenient than {b}")
+        for field in ("on_missing_metric", "on_incompatible"):
+            b_dec, c_dec = getattr(base, field), getattr(self, field)
+            if _RANK[c_dec] < _RANK[b_dec]:
+                out.append(f"{field}: {c_dec} is more lenient than {b_dec}")
+        return out
+
 
 class RuleResult(FrozenModel):
     rule: str
@@ -63,6 +89,11 @@ class ReleaseAssessment(FrozenModel):
     decision: Decision
     rules: list[RuleResult]
     simulated: bool = Field(description="True when no real deployment is gated by this result.")
+    policy_source: PolicySource = Field(
+        default="default",
+        description="default = built-in thresholds; server = AGENTOPS_POLICY_FILE; caller = supplied by the MCP "
+        "client (only accepted when at least as strict as the server policy); file = CLI --policy.",
+    )
     summary: str
 
 
@@ -132,6 +163,7 @@ def assess_release(
     policy: ReleasePolicy,
     *,
     simulated: bool = True,
+    policy_source: PolicySource = "default",
 ) -> ReleaseAssessment:
     rules: list[RuleResult] = []
 
@@ -236,6 +268,8 @@ def assess_release(
         if triggered
         else " — all rules passed."
     )
+    if policy_source != "default":
+        summary += f" Policy {policy.policy_id} v{policy.version} ({policy_source})."
     if simulated:
         summary += " [Simulated release gate.]"
     return ReleaseAssessment(
@@ -249,5 +283,6 @@ def assess_release(
         decision=decision,
         rules=rules,
         simulated=simulated,
+        policy_source=policy_source,
         summary=summary,
     )

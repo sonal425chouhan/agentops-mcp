@@ -2,16 +2,34 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from pydantic import ValidationError
+
 from agentops_toolkit.domain.common import ConflictError, ValidationFailedError, new_id, stable_hash, utcnow
 from agentops_toolkit.domain.evaluation import EvaluationRun
-from agentops_toolkit.domain.policies import ReleaseAssessment, ReleasePolicy, assess_release
+from agentops_toolkit.domain.policies import PolicySource, ReleaseAssessment, ReleasePolicy, assess_release
 from agentops_toolkit.domain.regression import Baseline, RegressionReport, detect_regressions, snapshot_run
 from agentops_toolkit.storage.artifacts import ArtifactRepository
 
 
 class RegressionService:
-    def __init__(self, store: ArtifactRepository) -> None:
+    def __init__(self, store: ArtifactRepository, *, policy_file: Path | None = None) -> None:
         self.store = store
+        self.policy_file = policy_file
+
+    def server_policy(self) -> tuple[ReleasePolicy, PolicySource]:
+        """The operator's policy (AGENTOPS_POLICY_FILE) or the built-in default."""
+        if self.policy_file is None:
+            return ReleasePolicy(), "default"
+        try:
+            return ReleasePolicy.model_validate_json(self.policy_file.read_text(encoding="utf-8")), "server"
+        except OSError as exc:
+            raise ValidationFailedError(f"Cannot read AGENTOPS_POLICY_FILE {self.policy_file}: {exc}") from exc
+        except ValidationError as exc:
+            raise ValidationFailedError(
+                f"AGENTOPS_POLICY_FILE {self.policy_file} is not a valid policy: {exc}"
+            ) from exc
 
     def capture_baseline(self, run_id: str, *, label: str = "") -> Baseline:
         run = self.store.get("runs", run_id, EvaluationRun)
@@ -70,11 +88,33 @@ class RegressionService:
         return self.store.get("regression_reports", report_id, RegressionReport)
 
     def assess(
-        self, report_id: str, policy: ReleasePolicy | None = None, *, simulated: bool = True
+        self,
+        report_id: str,
+        policy: ReleasePolicy | None = None,
+        *,
+        simulated: bool = True,
+        policy_source: PolicySource | None = None,
     ) -> ReleaseAssessment:
+        """Apply ``policy``, or the server policy when none is given.
+
+        ``policy_source="caller"`` marks an untrusted policy (from an MCP client): it is
+        accepted only when it is at least as strict as the server policy, so the model driving
+        the tools cannot loosen the gate.
+        """
         report = self.get_report(report_id)
+        if policy is None:
+            policy, source = self.server_policy()
+        else:
+            source = policy_source or "file"
+            if source == "caller":
+                loosened = policy.loosened_relative_to(self.server_policy()[0])
+                if loosened:
+                    raise ValidationFailedError(
+                        "A caller-supplied policy may only tighten the server policy.",
+                        details={"more_lenient": loosened},
+                    )
         assessment = assess_release(
-            new_id("assessment"), utcnow(), report, policy or ReleasePolicy(), simulated=simulated
+            new_id("assessment"), utcnow(), report, policy, simulated=simulated, policy_source=source
         )
         self.store.put("assessments", assessment.assessment_id, assessment)
         return assessment

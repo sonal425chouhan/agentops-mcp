@@ -31,5 +31,5 @@ def build_services(settings: Settings) -> Services:
         datasets=datasets,
         evaluation=EvaluationService(settings, store, datasets),
         traces=TraceService(settings, store),
-        regression=RegressionService(store),
+        regression=RegressionService(store, policy_file=settings.policy_file),
     )

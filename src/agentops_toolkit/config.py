@@ -52,6 +52,9 @@ class Settings(BaseSettings):
         description="An idempotency claim whose run was never stored is released after this long (crash recovery).",
     )
 
+    # Release policy used when none is given. MCP clients may only supply stricter policies.
+    policy_file: Path | None = Field(default=None, description="JSON ReleasePolicy owned by the operator.")
+
     # Privacy
     store_prompt_content: bool = Field(
         default=False,

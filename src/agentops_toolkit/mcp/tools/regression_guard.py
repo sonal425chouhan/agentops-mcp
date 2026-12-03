@@ -110,9 +110,15 @@ def register(server: MCPServer, services: Services) -> None:
     def generate_release_assessment(
         report_id: Annotated[str, Field(description="Regression report ID from detect_agent_regressions.")],
         policy: Annotated[
-            ReleasePolicy | None, Field(description="Thresholds; defaults to the built-in policy.")
+            ReleasePolicy | None,
+            Field(
+                description=(
+                    "Optional stricter thresholds. Omit to use the server's policy; a policy more lenient "
+                    "than the server's is refused."
+                )
+            ),
         ] = None,
     ) -> ReleaseAssessment:
         """Apply deterministic policy thresholds and return pass / warn / block with the exact threshold
         and evidence behind each rule. The result is a simulated gate unless wired into CI."""
-        return services.regression.assess(report_id, policy)
+        return services.regression.assess(report_id, policy, policy_source="caller")
