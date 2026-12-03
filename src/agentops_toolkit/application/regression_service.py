@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agentops_toolkit.domain.common import ValidationFailedError, new_id, utcnow
+from agentops_toolkit.domain.common import ConflictError, ValidationFailedError, new_id, stable_hash, utcnow
 from agentops_toolkit.domain.evaluation import EvaluationRun
 from agentops_toolkit.domain.policies import ReleaseAssessment, ReleasePolicy, assess_release
 from agentops_toolkit.domain.regression import Baseline, RegressionReport, detect_regressions, snapshot_run
@@ -33,6 +33,23 @@ class RegressionService:
             cases=snapshot_run(run),
         )
         self.store.put("baselines", baseline.baseline_id, baseline)
+        return baseline
+
+    def import_baseline(self, baseline: Baseline) -> Baseline:
+        """Store a baseline exported elsewhere (e.g. committed to the agent's repository).
+
+        Importing the same baseline again is a no-op; a different baseline under an existing
+        ID is refused, because baselines are immutable.
+        """
+        try:
+            self.store.put("baselines", baseline.baseline_id, baseline)
+        except ConflictError:
+            stored = self.get_baseline(baseline.baseline_id)
+            if stable_hash(stored) != stable_hash(baseline):
+                raise ConflictError(
+                    f"Baseline {baseline.baseline_id} already exists with different content; baselines are immutable."
+                ) from None
+            return stored
         return baseline
 
     def get_baseline(self, baseline_id: str) -> Baseline:

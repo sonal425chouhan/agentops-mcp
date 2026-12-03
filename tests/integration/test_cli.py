@@ -117,3 +117,40 @@ def test_invalid_settings_exit_2(monkeypatch: pytest.MonkeyPatch, capsys: pytest
     get_settings.cache_clear()
     assert cli.main(["eval"]) == 2
     assert "invalid_settings" in capsys.readouterr().err
+
+
+def test_baseline_file_makes_the_gate_portable(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Machine A: evaluate the known-good agent and export its baseline to a file.
+    _, out = run(capsys, "eval", "--prompt-version", "v1")
+    good = json.loads(out)["run_id"]
+    baseline_file = tmp_path / "baseline.json"
+    code, out = run(capsys, "baseline", "capture", "--run", good, "--output", str(baseline_file))
+    assert code == 0
+    baseline_id = json.loads(out)["baseline_id"]
+    code, out = run(capsys, "baseline", "export", baseline_id)
+    assert code == 0 and json.loads(out)["baseline_id"] == baseline_id
+
+    # Machine B (e.g. a fresh CI runner): empty data directory, only the committed file.
+    monkeypatch.setenv("AGENTOPS_DATA_DIR", str(tmp_path / "ci-data"))
+    get_settings.cache_clear()
+    _, out = run(capsys, "eval", "--prompt-version", "v3-faulty")
+    faulty = json.loads(out)["run_id"]
+    code, out = run(capsys, "gate", "--baseline-file", str(baseline_file), "--run", faulty)
+    assert code == 1 and json.loads(out)["decision"] == "block"
+
+    # Importing the same baseline again is a no-op; a tampered copy is refused.
+    code, _ = run(capsys, "baseline", "import", str(baseline_file))
+    assert code == 0
+    tampered = json.loads(baseline_file.read_text())
+    tampered["label"] = "edited"
+    other = tmp_path / "tampered.json"
+    other.write_text(json.dumps(tampered))
+    assert cli.main(["baseline", "import", str(other)]) == 2
+    assert "immutable" in capsys.readouterr().err
+
+
+def test_gate_requires_exactly_one_baseline_source(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["gate", "--run", "r"])

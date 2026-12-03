@@ -1,4 +1,4 @@
-"""Command-line entry point: ``agentops-toolkit [serve|eval|ingest-otlp|gate|demo]``."""
+"""Command-line entry point: ``agentops-toolkit [serve|eval|ingest-otlp|baseline|gate|demo]``."""
 
 from __future__ import annotations
 
@@ -13,12 +13,13 @@ from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
 from agentops_toolkit.application import reports
-from agentops_toolkit.application.container import build_services
+from agentops_toolkit.application.container import Services, build_services
 from agentops_toolkit.application.evaluation_service import RunEvaluationRequest
 from agentops_toolkit.config import Settings, get_settings
 from agentops_toolkit.domain.common import AgentOpsError
 from agentops_toolkit.domain.evaluation import AgentRef, RunConfig
 from agentops_toolkit.domain.policies import ReleasePolicy
+from agentops_toolkit.domain.regression import Baseline
 from agentops_toolkit.observability.logging import configure_logging
 
 EXIT_INPUT_ERROR = 2
@@ -36,15 +37,33 @@ def _parser() -> argparse.ArgumentParser:
     e.add_argument("--prompt-version", default="v1")
     e.add_argument("--endpoint")
     e.add_argument("--agent-parameters", help="JSON object (or @path) passed to the agent adapter.")
+    e.add_argument("--model", help="Model identifier passed to the agent.")
     e.add_argument("--repeat", type=int, default=1)
     e.add_argument("--judge", choices=["deterministic", "llm", "none"], default="deterministic")
+    e.add_argument("--concurrency", type=int, help="Concurrent cases (default AGENTOPS_MAX_CONCURRENCY).")
+    e.add_argument("--timeout", type=float, help="Per-case timeout in seconds (default AGENTOPS_CASE_TIMEOUT_SECONDS).")
+    e.add_argument("--idempotency-key", help="Repeat-safe key: the same request with the same key reuses the run.")
 
     i = sub.add_parser("ingest-otlp", help="Ingest an OTLP/JSON trace file.")
     i.add_argument("file", type=Path)
     i.add_argument("--synthetic", action="store_true")
 
+    b = sub.add_parser("baseline", help="Capture, export or import behavioral baselines.")
+    bsub = b.add_subparsers(dest="baseline_command", required=True)
+    bc = bsub.add_parser("capture", help="Capture a baseline from a completed run and print it as JSON.")
+    bc.add_argument("--run", required=True, help="Completed evaluation run ID.")
+    bc.add_argument("--label", default="")
+    bc.add_argument("--output", type=Path, help="Also write the baseline JSON to this file.")
+    be = bsub.add_parser("export", help="Print (or write) a stored baseline as JSON.")
+    be.add_argument("baseline_id")
+    be.add_argument("--output", type=Path, help="Write to this file instead of stdout.")
+    bi = bsub.add_parser("import", help="Store a baseline JSON file (idempotent).")
+    bi.add_argument("file", type=Path)
+
     g = sub.add_parser("gate", help="CI release gate: compare a run with a baseline and apply policy.")
-    g.add_argument("--baseline", required=True)
+    src = g.add_mutually_exclusive_group(required=True)
+    src.add_argument("--baseline", help="ID of a baseline in the data directory.")
+    src.add_argument("--baseline-file", type=Path, help="Baseline JSON file (e.g. committed to the agent repo).")
     g.add_argument("--run", required=True, help="Candidate evaluation run ID.")
     g.add_argument("--policy", type=Path, help="JSON file with a ReleasePolicy.")
     g.add_argument("--fail-on", choices=["warn", "block"], default="block")
@@ -87,9 +106,16 @@ def main(argv: list[str] | None = None) -> int:
                             adapter=args.adapter,
                             prompt_version=args.prompt_version,
                             endpoint=args.endpoint,
+                            model=args.model,
                             parameters=agent_parameters or {},
                         ),
-                        config=RunConfig(repeat_count=args.repeat, judge=args.judge),
+                        config=RunConfig(
+                            repeat_count=args.repeat,
+                            judge=args.judge,
+                            concurrency=args.concurrency,
+                            timeout_seconds=args.timeout,
+                        ),
+                        idempotency_key=args.idempotency_key,
                     )
                 )
             )
@@ -106,9 +132,16 @@ def main(argv: list[str] | None = None) -> int:
             print(result.model_dump_json(indent=2))
             return 0
 
+        if args.command == "baseline":
+            return _baseline(services, args)
+
         if args.command == "gate":
             policy = ReleasePolicy.model_validate_json(args.policy.read_text()) if args.policy else None
-            report = services.regression.detect(args.baseline, args.run)
+            baseline_id = args.baseline
+            if args.baseline_file:
+                baseline = Baseline.model_validate_json(args.baseline_file.read_text(encoding="utf-8"))
+                baseline_id = services.regression.import_baseline(baseline).baseline_id
+            report = services.regression.detect(baseline_id, args.run)
             assessment = services.regression.assess(report.report_id, policy, simulated=not args.real)
             files = reports.write_export(
                 settings.data_dir / "exports",
@@ -145,6 +178,25 @@ def main(argv: list[str] | None = None) -> int:
         return _input_error(f"[invalid_json] {exc}")
     except OSError as exc:
         return _input_error(f"[io_error] {exc.strerror or exc}: {exc.filename or ''}".rstrip(": "))
+    return 0
+
+
+def _baseline(services: Services, args: argparse.Namespace) -> int:
+    if args.baseline_command == "import":
+        baseline = Baseline.model_validate_json(args.file.read_text(encoding="utf-8"))
+        stored = services.regression.import_baseline(baseline)
+        print(json.dumps({"baseline_id": stored.baseline_id, "dataset_id": stored.dataset_id}, indent=2))
+        return 0
+    if args.baseline_command == "capture":
+        baseline = services.regression.capture_baseline(args.run, label=args.label)
+    else:
+        baseline = services.regression.get_baseline(args.baseline_id)
+    text = baseline.model_dump_json(indent=2)
+    if args.output:
+        args.output.write_text(text + "\n", encoding="utf-8")
+        print(json.dumps({"baseline_id": baseline.baseline_id, "file": str(args.output)}, indent=2))
+    else:
+        print(text)
     return 0
 
 
