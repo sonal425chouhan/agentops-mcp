@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import Field
 
@@ -93,11 +93,13 @@ def register(server: MCPServer, services: Services) -> None:
                 )
             ),
         ] = None,
+        ctx: Context | None = None,
     ) -> EvaluationRunSummary:
         """Execute an evaluation dataset against an agent and persist an immutable run.
 
         Returns aggregate deterministic metrics (task success, tool-call correctness, latency,
-        cost, errors) separately from judge-derived rubric scores, plus a report URI.
+        cost, errors) separately from judge-derived rubric scores, plus a report URI. Sends a
+        progress notification after each case when the client asks for progress.
         """
         req = RunEvaluationRequest(
             dataset_id=dataset_id,
@@ -112,7 +114,7 @@ def register(server: MCPServer, services: Services) -> None:
             config=RunConfig(repeat_count=repeat_count, judge=judge, **({"metrics": metrics} if metrics else {})),
             idempotency_key=idempotency_key,
         )
-        run = await services.evaluation.run(req)
+        run = await services.evaluation.run(req, on_progress=ctx.report_progress if ctx is not None else None)
         return EvaluationRunSummary(
             run_id=run.run_id,
             status=run.status,

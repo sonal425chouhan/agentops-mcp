@@ -681,3 +681,11 @@ async def test_cost_is_only_estimated_when_prices_are_configured(settings: Setti
     )
     attempt = run.cases[0].attempts[0]
     assert attempt.cost_usd == 0.003 and attempt.cost_estimated
+
+
+async def test_a_broken_progress_callback_never_fails_the_run(services: Services) -> None:
+    async def broken(_done: int, _total: int, _msg: str) -> None:
+        raise RuntimeError("client went away")
+
+    run = await services.evaluation.run(req(), on_progress=broken)
+    assert run.status == "completed" and run.aggregate.case_count == 50

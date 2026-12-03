@@ -269,3 +269,21 @@ async def test_stdout_check_detects_pollution(tmp_path: Path) -> None:
     script = "print('stray line'); from agentops_toolkit.cli import main; main(['serve'])"
     lines = await _raw_stdio_session([sys.executable, "-c", script], env, _session_requests()[:2])
     assert _non_protocol_lines(lines) == ["stray line"]
+
+
+async def test_evaluation_reports_progress_per_case(services: Services) -> None:
+    updates: list[tuple[float, float | None, str | None]] = []
+
+    async def on_progress(progress: float, total: float | None, message: str | None) -> None:
+        updates.append((progress, total, message))
+
+    async with Client(build_server(services)) as client:
+        result = await client.call_tool(
+            "run_agent_evaluation", {"dataset_id": "support-v1"}, progress_callback=on_progress
+        )
+        assert not result.is_error
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+        assert "ctx" not in tools["run_agent_evaluation"].input_schema.get("properties", {})
+    assert len(updates) == 50
+    assert updates[-1][:2] == (50, 50)
+    assert all(msg and msg.startswith("case ") for _, _, msg in updates)

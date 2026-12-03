@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 from urllib.parse import urlparse
 
@@ -96,6 +96,8 @@ class FailedCasesPage(FrozenModel):
 
 
 AgentFactory = Callable[[AgentRef], AgentAdapter]
+ProgressCallback = Callable[[int, int, str], Awaitable[None]]
+"""Called as ``(completed_cases, total_cases, message)`` after each case finishes."""
 
 
 class EvaluationService:
@@ -171,7 +173,7 @@ class EvaluationService:
             dataset_id=f"inline-{digest}", version="inline", synthetic=False, rubric=req.inline_rubric, cases=cases
         )
 
-    async def run(self, req: RunEvaluationRequest) -> EvaluationRun:
+    async def run(self, req: RunEvaluationRequest, *, on_progress: ProgressCallback | None = None) -> EvaluationRun:
         cfg = req.config
         if cfg.repeat_count > self.settings.max_repeat_count:
             raise ValidationFailedError(f"repeat_count exceeds limit {self.settings.max_repeat_count}.")
@@ -199,7 +201,7 @@ class EvaluationService:
                 if replay is not None:
                     return replay
             try:
-                return await self._execute(run_id, req, dataset, agent, judge)
+                return await self._execute(run_id, req, dataset, agent, judge, on_progress)
             except BaseException:
                 # The run was not stored: free the key so a corrected request can reuse it.
                 if req.idempotency_key:
@@ -251,7 +253,13 @@ class EvaluationService:
         raise ConflictError("Could not claim the idempotency key; retry the request.")
 
     async def _execute(
-        self, run_id: str, req: RunEvaluationRequest, dataset: Dataset, agent: AgentAdapter, judge: Judge | None
+        self,
+        run_id: str,
+        req: RunEvaluationRequest,
+        dataset: Dataset,
+        agent: AgentAdapter,
+        judge: Judge | None,
+        on_progress: ProgressCallback | None = None,
     ) -> EvaluationRun:
         cfg = req.config
         keep = self.settings.store_prompt_content
@@ -300,9 +308,20 @@ class EvaluationService:
             # Score on what the agent actually said; redact only what is persisted.
             return _redact_attempt(score_attempt(case, result, metrics=cfg.metrics), keep_prompts=keep)
 
+        completed = 0
+
         async def run_case(case: EvalCase) -> CaseResult:
+            nonlocal completed
             attempts = [await run_attempt(case, i) for i in range(cfg.repeat_count)]
-            return build_case_result(case, attempts)
+            result = build_case_result(case, attempts)
+            completed += 1
+            if on_progress is not None:
+                status = "passed" if result.task_success else "failed"
+                try:
+                    await on_progress(completed, len(dataset.cases), f"case {case.case_id} {status}")
+                except Exception:  # a client that cannot take progress must not fail the run
+                    log.warning("progress report failed", extra={"run_id": run_id}, exc_info=True)
+            return result
 
         # A TaskGroup cancels the remaining cases if one raises unexpectedly, so nothing keeps
         # using the agent after it is closed. Expected agent failures never raise (see _invoke).
