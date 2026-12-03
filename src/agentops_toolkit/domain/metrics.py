@@ -265,7 +265,9 @@ def build_case_result(case: EvalCase, attempts: list[CaseAttempt]) -> CaseResult
 def aggregate(cases: Sequence[CaseResult]) -> AggregateMetrics:
     attempts = [a for c in cases for a in c.attempts]
     n = len(attempts) or 1
-    latencies = [a.latency_ms for a in attempts if a.error_class != "timeout"]
+    # Timed-out attempts count at the timeout (a censored observation): excluding them would
+    # make an agent that hangs more often look just as fast.
+    latencies = [a.latency_ms for a in attempts]
     tool_scores = [m.value for a in attempts if (m := a.metric("tool_call_correctness"))]
     rubric = [m for a in attempts if (m := a.metric("rubric_score"))]
     tokens = [
@@ -282,6 +284,7 @@ def aggregate(cases: Sequence[CaseResult]) -> AggregateMetrics:
         tool_call_score_mean=round(sum(tool_scores) / len(tool_scores), 4) if tool_scores else 0.0,
         critical_tool_error_count=sum(len(a.critical_tool_errors) for a in attempts),
         error_rate=round(sum(a.error is not None for a in attempts) / n, 4),
+        timeout_rate=round(sum(a.error_class == "timeout" for a in attempts) / n, 4),
         flaky_case_count=sum(c.flaky for c in cases),
         latency_ms_mean=round(sum(latencies) / len(latencies), 2) if latencies else 0.0,
         latency_ms_p50=round(percentile(latencies, 50), 2),

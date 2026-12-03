@@ -47,6 +47,7 @@ class RegressionService:
             dataset_hash=run.dataset_hash,
             agent=run.agent,
             config_hash=run.config_hash,
+            run_config=run.config,
             aggregate=run.aggregate,
             cases=snapshot_run(run),
         )

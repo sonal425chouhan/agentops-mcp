@@ -15,6 +15,7 @@ PolicySource = Literal["default", "server", "caller", "file"]
 _RANK: dict[Decision, int] = {"pass": 0, "warn": 1, "block": 2}
 _THRESHOLD_RULES = (
     "task_success_drop",
+    "error_rate_increase",
     "critical_tool_regressions",
     "latency_p95_increase_pct",
     "cost_increase_pct",
@@ -35,6 +36,10 @@ class ReleasePolicy(FrozenModel):
     task_success_drop: Threshold = Field(
         default=Threshold(warn=0.02, block=0.05),
         description="Absolute drop in task success rate (0.05 = 5 percentage points).",
+    )
+    error_rate_increase: Threshold = Field(
+        default=Threshold(warn=0.02, block=0.05),
+        description="Absolute increase in the share of attempts that errored or timed out.",
     )
     critical_tool_regressions: Threshold = Field(
         default=Threshold(block=1), description="Cases with new critical tool-call errors."
@@ -195,6 +200,25 @@ def assess_release(
                     ref="task_success_rate",
                     detail="baseline vs candidate",
                     data=ts.model_dump() if ts else {},
+                )
+            ],
+        )
+    )
+
+    err = report.metric("error_rate")
+    rules.append(
+        _apply(
+            "error_rate_increase",
+            err.delta if err and err.delta is not None else None,
+            policy.error_rate_increase,
+            policy,
+            "",
+            [
+                Evidence(
+                    artifact="metric",
+                    ref="error_rate",
+                    detail="baseline vs candidate",
+                    data=err.model_dump() if err else {},
                 )
             ],
         )

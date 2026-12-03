@@ -88,9 +88,10 @@ class Settings(BaseSettings):
     )
     judge_api_key: SecretStr | None = None
 
-    # Cost estimation for agents that report tokens but not cost (USD per 1K tokens).
-    default_input_cost_per_1k: float = 0.0005
-    default_output_cost_per_1k: float = 0.0015
+    # Cost estimation for agents that report tokens but not cost (USD per 1K tokens). Unset means
+    # no estimate: a made-up price would make the cost gate compare invented numbers.
+    default_input_cost_per_1k: float | None = Field(default=None, ge=0)
+    default_output_cost_per_1k: float | None = Field(default=None, ge=0)
 
 
 DEFAULT_OLLAMA_JUDGE_MODEL = "qwen3:1.7b"

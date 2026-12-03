@@ -401,21 +401,27 @@ class EvaluationService:
                     ),
                 )
                 trace_id = ctx.trace_id
-            cost = resp.cost_usd
-            if cost is None and resp.input_tokens is not None and resp.output_tokens is not None:
-                cost = round(
-                    resp.input_tokens / 1000 * self.settings.default_input_cost_per_1k
-                    + resp.output_tokens / 1000 * self.settings.default_output_cost_per_1k,
-                    6,
-                )
+            cost, estimated = resp.cost_usd, False
+            in_price, out_price = self.settings.default_input_cost_per_1k, self.settings.default_output_cost_per_1k
+            if (
+                cost is None
+                and in_price is not None
+                and out_price is not None
+                and resp.input_tokens is not None
+                and resp.output_tokens is not None
+            ):
+                cost = round(resp.input_tokens / 1000 * in_price + resp.output_tokens / 1000 * out_price, 6)
+                estimated = True
             return CaseAttempt(
                 attempt=ctx.attempt,
                 output=resp.output,
                 tool_calls=resp.tool_calls,
                 latency_ms=round(resp.latency_ms if resp.latency_ms is not None else measured, 3),
+                reported_latency_ms=resp.reported_latency_ms,
                 input_tokens=resp.input_tokens,
                 output_tokens=resp.output_tokens,
                 cost_usd=cost,
+                cost_estimated=estimated,
                 trace_id=trace_id,
             )
         raise AssertionError("unreachable")  # pragma: no cover

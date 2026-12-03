@@ -157,10 +157,15 @@ class CaseAttempt(FrozenModel):
     attempt: int
     output: str = ""
     tool_calls: list[ToolCall] = Field(default_factory=list)
-    latency_ms: float = 0.0
+    latency_ms: float = Field(
+        default=0.0,
+        description="Latency used for metrics: measured round trip for HTTP agents; a timeout counts as the limit.",
+    )
+    reported_latency_ms: float | None = Field(default=None, description="What the agent said it took (not trusted).")
     input_tokens: int | None = None
     output_tokens: int | None = None
     cost_usd: float | None = None
+    cost_estimated: bool = Field(default=False, description="Cost derived from configured per-token prices.")
     trace_id: str | None = None
     error: str | None = None
     error_class: ErrorClass | None = None
@@ -194,6 +199,7 @@ class AggregateMetrics(FrozenModel):
     tool_call_score_mean: float
     critical_tool_error_count: int
     error_rate: float
+    timeout_rate: float = Field(default=0.0, description="Share of attempts that hit the per-case timeout.")
     flaky_case_count: int
     latency_ms_mean: float
     latency_ms_p50: float

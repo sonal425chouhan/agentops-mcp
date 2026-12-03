@@ -149,3 +149,18 @@ def test_corrected_retry_matches_the_correct_call() -> None:
     assert allowed.correct and allowed.score == 1.0 and not allowed.critical_errors
     strict = assess_tool_calls(expected, actual)
     assert not strict.correct and not strict.critical_errors and strict.unexpected == ["lookup"]
+
+
+def test_timeouts_count_at_the_limit_so_hanging_never_looks_fast() -> None:
+    case = EvalCase(case_id="c", input="x")
+    ok = score_attempt(case, CaseAttempt(attempt=0, latency_ms=100), metrics=["latency"])
+    hung = score_attempt(
+        case,
+        CaseAttempt(attempt=0, latency_ms=30_000, error="timed out after 30s", error_class="timeout"),
+        metrics=["latency"],
+    )
+    agg = aggregate(
+        [build_case_result(case, [ok]), build_case_result(case.model_copy(update={"case_id": "d"}), [hung])]
+    )
+    assert agg.latency_ms_p95 == 30_000
+    assert agg.timeout_rate == 0.5 and agg.error_rate == 0.5

@@ -649,3 +649,35 @@ def test_per_host_headers_load_from_the_environment(monkeypatch: pytest.MonkeyPa
     loaded = Settings(_env_file=None)  # type: ignore[call-arg]
     assert loaded.agent_host_headers["a.internal"]["X-Api-Key"].get_secret_value() == "k1"
     assert "k1" not in repr(loaded)
+
+
+async def test_http_latency_is_measured_and_the_agents_claim_is_only_recorded() -> None:
+    body = {"output": "hi", "latency_ms": 0.001}
+    adapter = HttpAgentAdapter(
+        "http://agent.local/run",
+        allowed_hosts=["agent.local"],
+        timeout_seconds=1,
+        client=httpx.AsyncClient(transport=httpx.MockTransport(lambda _r: httpx.Response(200, json=body))),
+    )
+    resp = await adapter.invoke(CASE, InvocationContext(run_id="r", case_id="c", attempt=0, trace_id="t"))
+    assert resp.reported_latency_ms == 0.001
+    assert resp.latency_ms is not None and resp.latency_ms != 0.001
+
+
+class TokensOnlyAgent(FlakyAgent):
+    async def invoke(self, case: EvalCase, ctx: InvocationContext) -> AgentResponse:
+        return AgentResponse(output="hi there", latency_ms=5, input_tokens=1000, output_tokens=1000)
+
+
+async def test_cost_is_only_estimated_when_prices_are_configured(settings: Settings, services: Services) -> None:
+    run = await service_with(settings, services, TokensOnlyAgent(failures=0)).run(
+        RunEvaluationRequest(inline_cases=[CASE])
+    )
+    assert run.cases[0].attempts[0].cost_usd is None and run.aggregate.mean_cost_usd is None
+
+    priced = settings.model_copy(update={"default_input_cost_per_1k": 0.001, "default_output_cost_per_1k": 0.002})
+    run = await service_with(priced, services, TokensOnlyAgent(failures=0)).run(
+        RunEvaluationRequest(inline_cases=[CASE])
+    )
+    attempt = run.cases[0].attempts[0]
+    assert attempt.cost_usd == 0.003 and attempt.cost_estimated

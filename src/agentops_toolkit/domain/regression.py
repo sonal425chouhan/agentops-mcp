@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime
 from typing import Any, Literal
@@ -13,7 +14,7 @@ from agentops_toolkit.domain.common import (
     FrozenModel,
     IncompatibleArtifactsError,
 )
-from agentops_toolkit.domain.evaluation import AgentRef, AggregateMetrics, EvaluationRun
+from agentops_toolkit.domain.evaluation import AgentRef, AggregateMetrics, EvaluationRun, RunConfig
 
 Severity = Literal["critical", "major", "minor", "info"]
 
@@ -44,6 +45,7 @@ class Baseline(FrozenModel):
     dataset_hash: str
     agent: AgentRef
     config_hash: str
+    run_config: RunConfig | None = Field(default=None, description="How the source run was executed.")
     aggregate: AggregateMetrics
     cases: list[CaseSnapshot]
 
@@ -71,6 +73,10 @@ class MetricChange(FrozenModel):
     candidate: float | None
     delta: float | None
     delta_pct: float | None
+    p_value: float | None = Field(
+        default=None,
+        description="Two-sided two-proportion z-test for rates; small values mean the change is unlikely to be noise.",
+    )
 
 
 class RegressionCounts(FrozenModel):
@@ -146,6 +152,22 @@ def _change(metric: str, base: float | None, cand: float | None) -> MetricChange
     )
 
 
+def two_proportion_p_value(p1: float, n1: int, p2: float, n2: int) -> float | None:
+    """Two-sided p-value that two observed success rates share one underlying rate.
+
+    Informational only: the release policy keeps its deterministic thresholds. Returns None
+    when the test is undefined (no attempts, or both rates are 0 or 1).
+    """
+    if n1 <= 0 or n2 <= 0:
+        return None
+    pooled = (p1 * n1 + p2 * n2) / (n1 + n2)
+    variance = pooled * (1 - pooled) * (1 / n1 + 1 / n2)
+    if variance <= 0:
+        return None
+    z = abs(p1 - p2) / math.sqrt(variance)
+    return round(math.erfc(z / math.sqrt(2)), 6)
+
+
 def _tools(calls: list[ToolCallSnapshot]) -> list[str]:
     return [c.name for c in calls]
 
@@ -162,6 +184,14 @@ def check_compatibility(baseline: Baseline, run: EvaluationRun) -> list[str]:
     warnings = []
     if baseline.aggregate.rubric_source != run.aggregate.rubric_source:
         warnings.append("Judge/rubric source differs; rubric scores are not compared.")
+    if baseline.run_config is not None:
+        fields = ("repeat_count", "metrics", "judge", "timeout_seconds", "concurrency", "retries_on_transient_error")
+        differ = [f for f in fields if getattr(baseline.run_config, f) != getattr(run.config, f)]
+        if differ:
+            warnings.append(
+                f"Run configuration differs from the baseline ({', '.join(differ)}); "
+                "latency, error and pass-rate changes may come from the configuration, not the agent."
+            )
     return warnings
 
 
@@ -310,8 +340,15 @@ def detect_regressions(
         warnings.append(f"{missing} baseline case(s) are missing from the candidate run.")
 
     b, c = baseline.aggregate, run.aggregate
+    task_success = _change("task_success_rate", b.task_success_rate, c.task_success_rate).model_copy(
+        update={
+            "p_value": two_proportion_p_value(
+                b.task_success_rate, b.attempt_count, c.task_success_rate, c.attempt_count
+            )
+        }
+    )
     changes = [
-        _change("task_success_rate", b.task_success_rate, c.task_success_rate),
+        task_success,
         _change("tool_call_correctness_rate", b.tool_call_correctness_rate, c.tool_call_correctness_rate),
         _change("latency_ms_p95", b.latency_ms_p95, c.latency_ms_p95),
         _change("latency_ms_mean", b.latency_ms_mean, c.latency_ms_mean),

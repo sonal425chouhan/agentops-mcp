@@ -10,7 +10,7 @@ Response: {"output": str,
            "tool_calls": [{"name": str, "arguments": {...}, "status": "ok"|"error"}],
            "usage": {"input_tokens": int, "output_tokens": int},   # optional
            "cost_usd": float,                                       # optional
-           "latency_ms": float,                                     # optional
+           "latency_ms": float,                  # optional, informational only
            "spans": [<normalized Span>]}                            # optional
 
 Only hosts listed in ``AGENTOPS_ALLOWED_AGENT_HOSTS`` may be called. Headers from
@@ -122,12 +122,14 @@ class HttpAgentAdapter:
                 Span.model_validate({**s, "trace_id": s.get("trace_id") or ctx.trace_id})
                 for s in body.get("spans") or []
             ]
-            latency = body.get("latency_ms")
+            reported = body.get("latency_ms")
             return AgentResponse(
                 output=str(body["output"]),
                 tool_calls=[ToolCall.model_validate(t) for t in body.get("tool_calls") or []],
                 spans=spans,
-                latency_ms=float(latency) if latency is not None else elapsed_ms,
+                # The gate measures latency itself rather than trusting the system under test.
+                latency_ms=elapsed_ms,
+                reported_latency_ms=float(reported) if reported is not None else None,
                 input_tokens=usage.get("input_tokens"),
                 output_tokens=usage.get("output_tokens"),
                 cost_usd=body.get("cost_usd"),

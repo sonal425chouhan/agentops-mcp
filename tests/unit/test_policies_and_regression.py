@@ -130,6 +130,7 @@ def _report(*, cost_pct: float | None, compatible: bool = True) -> RegressionRep
         output_similarity_tolerance=0.5,
         metric_changes=[
             MetricChange(metric="task_success_rate", baseline=1, candidate=1, delta=0, delta_pct=0),
+            MetricChange(metric="error_rate", baseline=0, candidate=0, delta=0, delta_pct=0),
             MetricChange(metric="latency_ms_p95", baseline=1, candidate=1, delta=0, delta_pct=0),
             MetricChange(
                 metric="mean_cost_usd",
@@ -185,6 +186,7 @@ def test_increase_from_zero_baseline_blocks(on_missing: str) -> None:
         update={
             "metric_changes": [
                 MetricChange(metric="task_success_rate", baseline=1, candidate=1, delta=0, delta_pct=0),
+                MetricChange(metric="error_rate", baseline=0, candidate=0, delta=0, delta_pct=0),
                 MetricChange(metric="latency_ms_p95", baseline=0.0, candidate=5000.0, delta=5000.0, delta_pct=None),
                 MetricChange(metric="mean_cost_usd", baseline=0.0, candidate=2.5, delta=2.5, delta_pct=None),
             ]
@@ -202,6 +204,7 @@ def test_zero_to_zero_is_not_an_increase() -> None:
         update={
             "metric_changes": [
                 MetricChange(metric="task_success_rate", baseline=1, candidate=1, delta=0, delta_pct=0),
+                MetricChange(metric="error_rate", baseline=0, candidate=0, delta=0, delta_pct=0),
                 MetricChange(metric="latency_ms_p95", baseline=1, candidate=1, delta=0, delta_pct=0),
                 MetricChange(metric="mean_cost_usd", baseline=0.0, candidate=0.0, delta=0.0, delta_pct=0.0),
             ]
@@ -233,3 +236,30 @@ def test_baseline_snapshot_uses_first_attempt_task_success() -> None:
     run = make_run("r1", *GOOD).model_copy(update={"cases": [build_case_result(CASE, [first, second])]})
     [snap] = snapshot_run(run)
     assert snap.task_success is True and snap.tool_call_correct is True
+
+
+def test_error_rate_increase_is_gated() -> None:
+    report = _report(cost_pct=0)
+    changes = [m for m in report.metric_changes if m.metric != "error_rate"]
+    changes.append(MetricChange(metric="error_rate", baseline=0.0, candidate=0.5, delta=0.5, delta_pct=None))
+    a = assess_release("a", utcnow(), report.model_copy(update={"metric_changes": changes}), ReleasePolicy())
+    rule = next(r for r in a.rules if r.rule == "error_rate_increase")
+    assert rule.outcome == "block" and rule.observed == 0.5
+
+
+def test_task_success_change_reports_a_p_value() -> None:
+    from agentops_toolkit.domain.regression import two_proportion_p_value
+
+    assert two_proportion_p_value(0.9, 50, 0.9, 50) == 1.0
+    assert two_proportion_p_value(1.0, 50, 1.0, 50) is None  # undefined, not "significant"
+    noisy = two_proportion_p_value(0.96, 50, 0.94, 50)  # one flaky case out of 50
+    clear = two_proportion_p_value(1.0, 50, 0.8, 50)
+    assert noisy is not None and noisy > 0.5
+    assert clear is not None and clear < 0.01
+
+
+def test_run_config_mismatch_is_a_compatibility_warning() -> None:
+    run = make_run("r1", *GOOD)
+    baseline = make_baseline(run).model_copy(update={"run_config": run.config.model_copy(update={"repeat_count": 5})})
+    report = detect_regressions("rep", utcnow(), baseline, run)
+    assert any("repeat_count" in w for w in report.compatibility_warnings)
