@@ -623,3 +623,29 @@ def test_default_dataset_dir_ships_inside_the_package() -> None:
     default = S(_env_file=None).dataset_dirs[0]  # type: ignore[call-arg]
     assert default.is_relative_to(pathlib.Path(agentops_toolkit.__file__).parent)
     assert (default / "support-v1.json").is_file()
+
+
+def test_agent_headers_never_follow_the_endpoint_to_another_host(settings: Settings) -> None:
+    from pydantic import SecretStr
+
+    from agentops_toolkit.application.evaluation_service import agent_headers_for
+
+    token = {"Authorization": SecretStr("Bearer secret-a")}
+    one_host = settings.model_copy(update={"allowed_agent_hosts": ["a.internal"], "agent_headers": token})
+    assert agent_headers_for(one_host, "https://a.internal/run") == {"Authorization": "Bearer secret-a"}
+
+    # With several allowed hosts the global header could reach the wrong one: refuse it.
+    two_hosts = one_host.model_copy(update={"allowed_agent_hosts": ["a.internal", "b.internal"]})
+    with pytest.raises(ValidationFailedError, match="AGENTOPS_AGENT_HOST_HEADERS"):
+        agent_headers_for(two_hosts, "https://b.internal/run")
+
+    per_host = two_hosts.model_copy(update={"agent_headers": {}, "agent_host_headers": {"a.internal": token}})
+    assert agent_headers_for(per_host, "https://a.internal/run") == {"Authorization": "Bearer secret-a"}
+    assert agent_headers_for(per_host, "https://b.internal/run") == {}
+
+
+def test_per_host_headers_load_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AGENTOPS_AGENT_HOST_HEADERS", '{"a.internal": {"X-Api-Key": "k1"}}')
+    loaded = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert loaded.agent_host_headers["a.internal"]["X-Api-Key"].get_secret_value() == "k1"
+    assert "k1" not in repr(loaded)

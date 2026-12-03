@@ -66,9 +66,14 @@ class Settings(BaseSettings):
     agent_headers: dict[str, SecretStr] = Field(
         default_factory=dict,
         description=(
-            'Extra HTTP headers for the http agent adapter, e.g. {"Authorization": "Bearer ..."} (JSON). '
-            "Never stored or logged; refused over plain HTTP to non-loopback hosts."
+            'HTTP headers for the agent, e.g. {"Authorization": "Bearer ..."} (JSON). Only used when exactly one '
+            "host is allow-listed, so a credential cannot be sent to another host. Never stored or logged; "
+            "refused over plain HTTP to non-loopback hosts."
         ),
+    )
+    agent_host_headers: dict[str, dict[str, SecretStr]] = Field(
+        default_factory=dict,
+        description='Headers per agent host, e.g. {"agent.internal": {"Authorization": "Bearer ..."}} (JSON).',
     )
 
     # Optional LLM judge. The default provider is a local Ollama server.

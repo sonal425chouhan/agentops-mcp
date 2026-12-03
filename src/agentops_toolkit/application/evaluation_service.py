@@ -7,6 +7,7 @@ import logging
 import time
 from collections.abc import Callable
 from typing import Any, Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, model_validator
 
@@ -127,14 +128,14 @@ class EvaluationService:
                 timeout_seconds=self.settings.case_timeout_seconds,
                 mapping=mapping,
                 parameters={**mapping.parameters, "prompt_version": ref.prompt_version, "model": ref.model},
-                headers={k: v.get_secret_value() for k, v in self.settings.agent_headers.items()},
+                headers=agent_headers_for(self.settings, ref.endpoint),
             )
         return HttpAgentAdapter(
             ref.endpoint,
             allowed_hosts=self.settings.allowed_agent_hosts,
             timeout_seconds=self.settings.case_timeout_seconds,
             parameters={**ref.parameters, "prompt_version": ref.prompt_version, "model": ref.model},
-            headers={k: v.get_secret_value() for k, v in self.settings.agent_headers.items()},
+            headers=agent_headers_for(self.settings, ref.endpoint),
         )
 
     def _default_judge(self, mode: str) -> Judge | None:
@@ -598,6 +599,26 @@ class EvaluationService:
             cases=views,
             failure_reason_counts=dict(sorted(counts.items(), key=lambda kv: -kv[1])),
         )
+
+
+def agent_headers_for(settings: Settings, endpoint: str) -> dict[str, str]:
+    """Credentials for ``endpoint``'s host only.
+
+    The MCP client chooses the endpoint, so headers must never follow it to another host:
+    per-host headers apply to their host, and the global AGENTOPS_AGENT_HEADERS only when a
+    single host is allow-listed.
+    """
+    host = urlparse(endpoint).hostname or ""
+    if host in settings.agent_host_headers:
+        return {k: v.get_secret_value() for k, v in settings.agent_host_headers[host].items()}
+    if not settings.agent_headers:
+        return {}
+    if len(settings.allowed_agent_hosts) != 1:
+        raise ValidationFailedError(
+            "AGENTOPS_AGENT_HEADERS would be sent to every allow-listed host; with several hosts, set "
+            "per-host headers in AGENTOPS_AGENT_HOST_HEADERS instead."
+        )
+    return {k: v.get_secret_value() for k, v in settings.agent_headers.items()}
 
 
 def request_fingerprint(req: RunEvaluationRequest) -> str:
