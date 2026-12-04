@@ -105,6 +105,16 @@ class ReleaseAssessment(FrozenModel):
 def _apply(
     rule: str, observed: float | None, t: Threshold, policy: ReleasePolicy, unit: str, evidence: list[Evidence]
 ) -> RuleResult:
+    if t.warn is None and t.block is None:
+        return RuleResult(
+            rule=rule,
+            observed=round(observed, 6) if observed is not None else None,
+            warn_threshold=None,
+            block_threshold=None,
+            outcome="pass",
+            explanation="Rule disabled by the policy (no thresholds).",
+            evidence=evidence,
+        )
     if observed is None:
         return RuleResult(
             rule=rule,
@@ -138,7 +148,7 @@ def _apply_pct(
     rule: str, change: MetricChange | None, t: Threshold, policy: ReleasePolicy, unit: str, evidence: list[Evidence]
 ) -> RuleResult:
     """Percent-increase rule. An increase from a zero baseline is infinite, not "unavailable"."""
-    if (
+    if (t.warn is not None or t.block is not None) and (
         change is not None
         and change.delta_pct is None
         and change.baseline == 0

@@ -263,3 +263,22 @@ def test_run_config_mismatch_is_a_compatibility_warning() -> None:
     baseline = make_baseline(run).model_copy(update={"run_config": run.config.model_copy(update={"repeat_count": 5})})
     report = detect_regressions("rep", utcnow(), baseline, run)
     assert any("repeat_count" in w for w in report.compatibility_warnings)
+
+
+def test_a_disabled_rule_passes_even_when_its_metric_is_missing() -> None:
+    off = Threshold(warn=None, block=None)
+    policy = ReleasePolicy(cost_increase_pct=off, latency_p95_increase_pct=off)
+    zero_base = _report(cost_pct=None).model_copy(
+        update={
+            "metric_changes": [
+                MetricChange(metric="task_success_rate", baseline=1, candidate=1, delta=0, delta_pct=0),
+                MetricChange(metric="error_rate", baseline=0, candidate=0, delta=0, delta_pct=0),
+                MetricChange(metric="latency_ms_p95", baseline=0.0, candidate=50.0, delta=50.0, delta_pct=None),
+            ]
+        }
+    )
+    a = assess_release("a", utcnow(), zero_base, policy)
+    rules = {r.rule: r for r in a.rules}
+    assert rules["cost_increase_pct"].outcome == "pass" and "disabled" in rules["cost_increase_pct"].explanation
+    assert rules["latency_p95_increase_pct"].outcome == "pass"
+    assert a.decision == "pass"
