@@ -1,4 +1,4 @@
-"""Command-line entry point: ``agentops-toolkit [serve|eval|ingest-otlp|baseline|gate|demo]``."""
+"""Command-line entry point: ``agentops-toolkit [serve|eval|ingest-otlp|baseline|gate|export|demo]``."""
 
 from __future__ import annotations
 
@@ -68,6 +68,11 @@ def _parser() -> argparse.ArgumentParser:
     g.add_argument("--policy", type=Path, help="JSON file with a ReleasePolicy.")
     g.add_argument("--fail-on", choices=["warn", "block"], default="block")
     g.add_argument("--real", action="store_true", help="Mark the assessment as gating a real release.")
+
+    x = sub.add_parser("export", help="Write a JSON + Markdown report for a run, trace or assessment.")
+    x.add_argument("kind", choices=["evaluation", "trace", "regression"])
+    x.add_argument("artifact_id", help="Run ID, trace ID or assessment ID.")
+    x.add_argument("--dir", type=Path, help="Output directory (default <AGENTOPS_DATA_DIR>/exports).")
 
     d = sub.add_parser("demo", help="Run the end-to-end demo with synthetic data.")
     d.add_argument("--json", action="store_true", help="Print the summary as JSON instead of narration.")
@@ -162,6 +167,13 @@ def main(argv: list[str] | None = None) -> int:
             )
             failing = {"block"} if args.fail_on == "block" else {"warn", "block"}
             return 1 if assessment.decision in failing else 0
+
+        if args.command == "export":
+            files, _ = reports.export_artifact(
+                services, args.kind, args.artifact_id, args.dir or settings.data_dir / "exports"
+            )
+            print(json.dumps(files, indent=2))
+            return 0
 
         if args.command == "demo":
             from agentops_toolkit.demo import run_demo

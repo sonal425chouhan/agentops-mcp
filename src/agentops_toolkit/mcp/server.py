@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import ToolAnnotations
 from pydantic import Field
 
@@ -75,22 +74,7 @@ def build_server(services: Services) -> MCPServer:
         ],
     ) -> ExportResult:
         """Write JSON + Markdown reports to the server's export directory and return the Markdown."""
-        out = services.settings.data_dir / "exports"
-        if kind == "evaluation":
-            run = services.evaluation.get_run(artifact_id)
-            md = reports.evaluation_markdown(run)
-            files = reports.write_export(out, f"evaluation-{artifact_id}", run, md)
-        elif kind == "trace":
-            analysis = services.traces.analyze(artifact_id)
-            md = reports.trace_markdown(analysis)
-            files = reports.write_export(out, f"trace-{artifact_id}", analysis, md)
-        elif kind == "regression":
-            a = services.regression.get_assessment(artifact_id)
-            r = services.regression.get_report(a.report_id)
-            md = reports.regression_markdown(r, a)
-            files = reports.write_export(out, f"assessment-{artifact_id}", a, md)
-        else:  # pragma: no cover - guarded by Literal
-            raise ToolError(f"Unknown kind {kind}")
+        files, md = reports.export_artifact(services, kind, artifact_id, services.settings.data_dir / "exports")
         return ExportResult(kind=kind, artifact_id=artifact_id, files=files, markdown=md)
 
     return server

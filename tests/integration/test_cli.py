@@ -154,3 +154,14 @@ def test_baseline_file_makes_the_gate_portable(
 def test_gate_requires_exactly_one_baseline_source(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         cli.main(["gate", "--run", "r"])
+
+
+def test_export_writes_markdown_and_json(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
+    _, out = run(capsys, "eval", "--prompt-version", "v1")
+    run_id = json.loads(out)["run_id"]
+    code, out = run(capsys, "export", "evaluation", run_id, "--dir", str(tmp_path / "out"))
+    files = json.loads(out)
+    assert code == 0
+    assert Path(files["markdown"]).read_text().startswith(f"# Evaluation report `{run_id}`")
+    assert json.loads(Path(files["json"]).read_text())["run_id"] == run_id
+    assert cli.main(["export", "evaluation", "run_missing"]) == 2

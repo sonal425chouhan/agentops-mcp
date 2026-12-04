@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
@@ -13,7 +13,11 @@ from agentops_toolkit.domain.policies import ReleaseAssessment
 from agentops_toolkit.domain.regression import RegressionReport
 from agentops_toolkit.domain.traces import TraceAnalysis
 
+if TYPE_CHECKING:
+    from agentops_toolkit.application.container import Services
+
 ReportKind = Literal["evaluation", "comparison", "trace", "regression", "assessment"]
+ExportKind = Literal["evaluation", "trace", "regression"]
 
 
 def _fmt(v: float | int | None, digits: int = 4) -> str:
@@ -153,3 +157,20 @@ def write_export(export_dir: Path, name: str, model: BaseModel, markdown: str) -
     json_path.write_text(model.model_dump_json(indent=2), encoding="utf-8")
     md_path.write_text(markdown, encoding="utf-8")
     return {"json": str(json_path), "markdown": str(md_path)}
+
+
+def export_artifact(
+    services: Services, kind: ExportKind, artifact_id: str, export_dir: Path
+) -> tuple[dict[str, str], str]:
+    """Write JSON + Markdown for a run, trace or assessment; return the file paths and the Markdown."""
+    if kind == "evaluation":
+        run = services.evaluation.get_run(artifact_id)
+        md = evaluation_markdown(run)
+        return write_export(export_dir, f"evaluation-{artifact_id}", run, md), md
+    if kind == "trace":
+        analysis = services.traces.analyze(artifact_id)
+        md = trace_markdown(analysis)
+        return write_export(export_dir, f"trace-{artifact_id}", analysis, md), md
+    assessment = services.regression.get_assessment(artifact_id)
+    md = regression_markdown(services.regression.get_report(assessment.report_id), assessment)
+    return write_export(export_dir, f"assessment-{artifact_id}", assessment, md), md
