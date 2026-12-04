@@ -628,7 +628,7 @@ def test_default_dataset_dir_ships_inside_the_package() -> None:
 def test_agent_headers_never_follow_the_endpoint_to_another_host(settings: Settings) -> None:
     from pydantic import SecretStr
 
-    from agentops_toolkit.application.evaluation_service import agent_headers_for
+    from agentops_toolkit.application.factories import agent_headers_for
 
     token = {"Authorization": SecretStr("Bearer secret-a")}
     one_host = settings.model_copy(update={"allowed_agent_hosts": ["a.internal"], "agent_headers": token})
@@ -689,3 +689,4 @@ async def test_a_broken_progress_callback_never_fails_the_run(services: Services
 
     run = await services.evaluation.run(req(), on_progress=broken)
     assert run.status == "completed" and run.aggregate.case_count == 50
+

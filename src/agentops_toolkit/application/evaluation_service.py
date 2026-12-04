@@ -7,32 +7,23 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
-from urllib.parse import urlparse
 
 from pydantic import Field, model_validator
 
 from agentops_toolkit import __version__
 from agentops_toolkit.adapters.agent.base import AgentAdapter, AgentInvocationError, InvocationContext
-from agentops_toolkit.adapters.agent.generic_http import GenericHttpAdapter, resolve_mapping
-from agentops_toolkit.adapters.agent.http import HttpAgentAdapter
-from agentops_toolkit.adapters.agent.sample_support import SampleSupportAgent
-from agentops_toolkit.adapters.llm_judge.base import (
-    DeterministicKeywordJudge,
-    Judge,
-    LiteLLMJudge,
-    OllamaJudge,
-)
+from agentops_toolkit.adapters.llm_judge.base import Judge
 from agentops_toolkit.application.datasets import DatasetCatalog
-from agentops_toolkit.config import DEFAULT_OLLAMA_JUDGE_MODEL, Settings
+from agentops_toolkit.application.factories import build_agent, build_judge
+from agentops_toolkit.application.redaction import redact_agent_ref, redact_attempt, redact_span
+from agentops_toolkit.config import Settings
 from agentops_toolkit.domain.common import (
     ConflictError,
     FrozenModel,
     NotFoundError,
     ValidationFailedError,
     new_id,
-    redact_mapping,
     redact_text,
-    redact_url,
     stable_hash,
     utcnow,
 )
@@ -49,10 +40,9 @@ from agentops_toolkit.domain.evaluation import (
     RubricCriterion,
     RunComparison,
     RunConfig,
-    ToolCall,
 )
 from agentops_toolkit.domain.metrics import aggregate, build_case_result, score_attempt
-from agentops_toolkit.domain.traces import Span, Trace
+from agentops_toolkit.domain.traces import Trace
 from agentops_toolkit.storage.artifacts import ArtifactRepository
 
 log = logging.getLogger(__name__)
@@ -119,46 +109,10 @@ class EvaluationService:
     # ------------------------------------------------------------------ factories
 
     def _default_agent(self, ref: AgentRef) -> AgentAdapter:
-        if ref.adapter == "sample_support":
-            return SampleSupportAgent(ref.prompt_version or "v1")
-        assert ref.endpoint is not None
-        if ref.adapter == "generic_http":
-            mapping = resolve_mapping(ref.parameters)
-            return GenericHttpAdapter(
-                ref.endpoint,
-                allowed_hosts=self.settings.allowed_agent_hosts,
-                timeout_seconds=self.settings.case_timeout_seconds,
-                mapping=mapping,
-                parameters={**mapping.parameters, "prompt_version": ref.prompt_version, "model": ref.model},
-                headers=agent_headers_for(self.settings, ref.endpoint),
-            )
-        return HttpAgentAdapter(
-            ref.endpoint,
-            allowed_hosts=self.settings.allowed_agent_hosts,
-            timeout_seconds=self.settings.case_timeout_seconds,
-            parameters={**ref.parameters, "prompt_version": ref.prompt_version, "model": ref.model},
-            headers=agent_headers_for(self.settings, ref.endpoint),
-        )
+        return build_agent(self.settings, ref)
 
     def _default_judge(self, mode: str) -> Judge | None:
-        if mode == "none":
-            return None
-        if mode == "llm":
-            key = self.settings.judge_api_key.get_secret_value() if self.settings.judge_api_key else None
-            if self.settings.judge_provider == "ollama":
-                model = self.settings.judge_model or DEFAULT_OLLAMA_JUDGE_MODEL
-                return OllamaJudge(
-                    model,
-                    base_url=self.settings.judge_base_url,
-                    api_key=key,
-                    timeout_seconds=self.settings.judge_timeout_seconds,
-                )
-            if not self.settings.judge_model:
-                raise ValidationFailedError(
-                    "judge='llm' with AGENTOPS_JUDGE_PROVIDER=litellm requires AGENTOPS_JUDGE_MODEL."
-                )
-            return LiteLLMJudge(self.settings.judge_model, api_key=key)
-        return DeterministicKeywordJudge()
+        return build_judge(self.settings, mode)
 
     # ------------------------------------------------------------------ run
 
@@ -306,7 +260,7 @@ class EvaluationService:
                             },
                         )
             # Score on what the agent actually said; redact only what is persisted.
-            return _redact_attempt(score_attempt(case, result, metrics=cfg.metrics), keep_prompts=keep)
+            return redact_attempt(score_attempt(case, result, metrics=cfg.metrics), keep_prompts=keep)
 
         completed = 0
 
@@ -353,7 +307,7 @@ class EvaluationService:
             aggregate=aggregate(cases),
             cases=cases,
         )
-        self.store.put("runs", run_id, run)
+        await asyncio.to_thread(self.store.put, "runs", run_id, run)
         log.info(
             "evaluation finished",
             extra={"run_id": run_id, "status": status, "task_success_rate": run.aggregate.task_success_rate},
@@ -405,8 +359,10 @@ class EvaluationService:
             measured = (time.perf_counter() - started) * 1000
             trace_id = None
             if resp.spans:
-                spans = [_redact_span(s, ctx.trace_id, keep) for s in resp.spans[: self.settings.max_trace_spans]]
-                self.store.put(
+                spans = [redact_span(s, ctx.trace_id, keep) for s in resp.spans[: self.settings.max_trace_spans]]
+                # Artifact writes fsync: keep them off the event loop so other cases keep running.
+                await asyncio.to_thread(
+                    self.store.put,
                     "traces",
                     ctx.trace_id,
                     Trace(
@@ -626,69 +582,6 @@ class EvaluationService:
         )
 
 
-def agent_headers_for(settings: Settings, endpoint: str) -> dict[str, str]:
-    """Credentials for ``endpoint``'s host only.
-
-    The MCP client chooses the endpoint, so headers must never follow it to another host:
-    per-host headers apply to their host, and the global AGENTOPS_AGENT_HEADERS only when a
-    single host is allow-listed.
-    """
-    host = urlparse(endpoint).hostname or ""
-    if host in settings.agent_host_headers:
-        return {k: v.get_secret_value() for k, v in settings.agent_host_headers[host].items()}
-    if not settings.agent_headers:
-        return {}
-    if len(settings.allowed_agent_hosts) != 1:
-        raise ValidationFailedError(
-            "AGENTOPS_AGENT_HEADERS would be sent to every allow-listed host; with several hosts, set "
-            "per-host headers in AGENTOPS_AGENT_HOST_HEADERS instead."
-        )
-    return {k: v.get_secret_value() for k, v in settings.agent_headers.items()}
-
-
 def request_fingerprint(req: RunEvaluationRequest) -> str:
     """Identifies what a request asks for, ignoring its idempotency key."""
     return stable_hash(req.model_dump(mode="json", exclude={"idempotency_key"}), length=32)
-
-
-# --------------------------------------------------------------------------- persistence redaction
-
-
-def redact_agent_ref(ref: AgentRef) -> AgentRef:
-    return ref.model_copy(
-        update={
-            "endpoint": redact_url(ref.endpoint) if ref.endpoint else None,
-            "parameters": redact_mapping(ref.parameters, keep_prompts=True),
-        }
-    )
-
-
-def _redact_tool_call(call: ToolCall, keep_prompts: bool) -> ToolCall:
-    return call.model_copy(
-        update={
-            "arguments": redact_mapping(call.arguments, keep_prompts=keep_prompts),
-            "result_summary": redact_text(call.result_summary) if call.result_summary else None,
-        }
-    )
-
-
-def _redact_attempt(attempt: CaseAttempt, *, keep_prompts: bool) -> CaseAttempt:
-    """Applied after scoring: secrets and emails never reach storage, even with keep_prompts."""
-    return attempt.model_copy(
-        update={
-            "output": redact_text(attempt.output),
-            "tool_calls": [_redact_tool_call(t, keep_prompts) for t in attempt.tool_calls],
-            "failure_reasons": [redact_text(r) for r in attempt.failure_reasons],
-        }
-    )
-
-
-def _redact_span(span: Span, trace_id: str, keep_prompts: bool) -> Span:
-    return span.model_copy(
-        update={
-            "trace_id": trace_id,
-            "name": redact_text(span.name),
-            "status_message": redact_text(span.status_message) if span.status_message else None,
-            "attributes": redact_mapping(span.attributes, keep_prompts=keep_prompts),
-        }
-    )
