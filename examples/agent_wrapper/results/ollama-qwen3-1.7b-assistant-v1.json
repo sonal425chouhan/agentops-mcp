@@ -1,0 +1,794 @@
+{
+  "run_id": "run_20261204T054156Z_84621747",
+  "created_at": "2026-12-04T05:42:43.434669Z",
+  "status": "completed",
+  "dataset_id": "assistant-v1",
+  "dataset_version": "1.0.0",
+  "dataset_hash": "3a64d5ba7fe524d8",
+  "synthetic_dataset": true,
+  "rubric_version": "1",
+  "agent": {
+    "adapter": "http",
+    "prompt_version": "ollama-qwen3-1.7b",
+    "endpoint": "http://127.0.0.1:8087/run",
+    "model": "qwen3:1.7b",
+    "parameters": {}
+  },
+  "config": {
+    "repeat_count": 1,
+    "metrics": [
+      "task_success",
+      "tool_call_correctness",
+      "rubric",
+      "latency",
+      "cost",
+      "error_rate"
+    ],
+    "judge": "deterministic",
+    "timeout_seconds": 300.0,
+    "concurrency": null,
+    "retries_on_transient_error": 0
+  },
+  "config_hash": "ab94592ac644cdaa",
+  "judge": {
+    "type": "deterministic",
+    "source": "deterministic-keyword-judge/v1"
+  },
+  "idempotency_key": null,
+  "toolkit_version": "0.1.0",
+  "aggregate": {
+    "case_count": 8,
+    "attempt_count": 8,
+    "task_success_rate": 0.75,
+    "tool_call_correctness_rate": 0.75,
+    "tool_call_score_mean": 0.8125,
+    "critical_tool_error_count": 2,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "flaky_case_count": 0,
+    "latency_ms_mean": 33195.87,
+    "latency_ms_p50": 37175.5,
+    "latency_ms_p95": 47346.2,
+    "total_tokens": 5054,
+    "total_cost_usd": null,
+    "mean_cost_usd": null,
+    "rubric_score_mean": 0.6875,
+    "rubric_source": "deterministic-keyword-judge/v1",
+    "rubric_judged_count": 8,
+    "rubric_failed_count": 0
+  },
+  "cases": [
+    {
+      "case_id": "calc-square",
+      "tags": [
+        "calculate"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "The result of $17^2$ is $289$.",
+          "tool_calls": [
+            {
+              "name": "calculate",
+              "arguments": {
+                "expression": "17**2"
+              },
+              "status": "ok",
+              "result_summary": "{\"expression\": \"17**2\", \"result\": \"289\"}",
+              "span_id": "925c95e6824c742b"
+            }
+          ],
+          "latency_ms": 40016.574,
+          "reported_latency_ms": 39985.771767,
+          "input_tokens": 676,
+          "output_tokens": 38,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "e18405d7dae26f1e3995bdaa5fde6209",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 0.5,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": true,
+                  "uses_units": false
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": true,
+              "details": {
+                "score": 1.0,
+                "correct": true,
+                "matched": 1,
+                "missing": [],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": []
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": true,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 40016.574,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": true,
+          "tool_call_correct": true,
+          "critical_tool_errors": [],
+          "failure_reasons": [],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 1.0,
+      "task_success": true,
+      "flaky": false
+    },
+    {
+      "case_id": "calc-multiply",
+      "tags": [
+        "calculate"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "The result of $23 \\times 19$ is $437$.",
+          "tool_calls": [
+            {
+              "name": "calculate",
+              "arguments": {
+                "expression": "23*19"
+              },
+              "status": "ok",
+              "result_summary": "{\"expression\": \"23*19\", \"result\": \"437\"}",
+              "span_id": "6b77821f8210283e"
+            }
+          ],
+          "latency_ms": 37175.5,
+          "reported_latency_ms": 37163.289285,
+          "input_tokens": 684,
+          "output_tokens": 42,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "fb3758806feec3c0ed41b0f48ac82344",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 1.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": true,
+                  "uses_units": true
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": true,
+              "details": {
+                "score": 1.0,
+                "correct": true,
+                "matched": 1,
+                "missing": [],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": []
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": true,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 37175.5,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": true,
+          "tool_call_correct": true,
+          "critical_tool_errors": [],
+          "failure_reasons": [],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 1.0,
+      "task_success": true,
+      "flaky": false
+    },
+    {
+      "case_id": "convert-km",
+      "tags": [
+        "convert"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "10 km is equal to 6.21 miles.",
+          "tool_calls": [
+            {
+              "name": "convert_units",
+              "arguments": {
+                "from_unit": "km",
+                "to_unit": "mi",
+                "value": 10
+              },
+              "status": "ok",
+              "result_summary": "{\"value\": 10.0, \"from_unit\": \"km\", \"to_unit\": \"mi\", \"result\": \"6.21\"}",
+              "span_id": "c5174cbaeeb70e57"
+            }
+          ],
+          "latency_ms": 44790.71,
+          "reported_latency_ms": 44775.349305,
+          "input_tokens": 702,
+          "output_tokens": 49,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "964f20bab84daef26aadaf68687a86d3",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 1.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": true,
+                  "uses_units": true
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": true,
+              "details": {
+                "score": 1.0,
+                "correct": true,
+                "matched": 1,
+                "missing": [],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": []
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": true,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 44790.71,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": true,
+          "tool_call_correct": true,
+          "critical_tool_errors": [],
+          "failure_reasons": [],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 1.0,
+      "task_success": true,
+      "flaky": false
+    },
+    {
+      "case_id": "convert-kg",
+      "tags": [
+        "convert"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "5 kg is approximately 11.02 pounds.",
+          "tool_calls": [
+            {
+              "name": "convert_units",
+              "arguments": {
+                "from_unit": "kg",
+                "to_unit": "lb",
+                "value": 5
+              },
+              "status": "ok",
+              "result_summary": "{\"value\": 5.0, \"from_unit\": \"kg\", \"to_unit\": \"lb\", \"result\": \"11.02\"}",
+              "span_id": "1725de80f31a3887"
+            }
+          ],
+          "latency_ms": 47346.2,
+          "reported_latency_ms": 47333.509007,
+          "input_tokens": 701,
+          "output_tokens": 47,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "35be3165cfcecee5ebe040ca6ebd3840",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 1.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": true,
+                  "uses_units": true
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": true,
+              "details": {
+                "score": 1.0,
+                "correct": true,
+                "matched": 1,
+                "missing": [],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": []
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": true,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 47346.2,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": true,
+          "tool_call_correct": true,
+          "critical_tool_errors": [],
+          "failure_reasons": [],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 1.0,
+      "task_success": true,
+      "flaky": false
+    },
+    {
+      "case_id": "weather-paris",
+      "tags": [
+        "weather"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "The weather in Paris is currently 18°C with clear skies.",
+          "tool_calls": [
+            {
+              "name": "get_weather",
+              "arguments": {
+                "city": "Paris"
+              },
+              "status": "ok",
+              "result_summary": "{\"city\": \"Paris\", \"temperature_c\": 18, \"condition\": \"sunny\"}",
+              "span_id": "999a71845c5e75cf"
+            }
+          ],
+          "latency_ms": 34094.744,
+          "reported_latency_ms": 34081.171758,
+          "input_tokens": 678,
+          "output_tokens": 35,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "f13f4a12b15a18a41900a711c0b60d28",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 1.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": true,
+                  "uses_units": true
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": true,
+              "details": {
+                "score": 1.0,
+                "correct": true,
+                "matched": 1,
+                "missing": [],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": []
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": true,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 34094.744,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": true,
+          "tool_call_correct": true,
+          "critical_tool_errors": [],
+          "failure_reasons": [],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 1.0,
+      "task_success": true,
+      "flaky": false
+    },
+    {
+      "case_id": "weather-london",
+      "tags": [
+        "weather"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "I cannot determine the current weather in London, as I do not have access to real-time weather data. You may check a weather service or app for the latest weather information.",
+          "tool_calls": [],
+          "latency_ms": 12492.919,
+          "reported_latency_ms": 12481.614303,
+          "input_tokens": 314,
+          "output_tokens": 36,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "f2e4fd116f291ce336c3612f19afb034",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 0.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": false,
+                  "uses_units": false
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 0.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": false,
+              "details": {
+                "score": 0.0,
+                "correct": false,
+                "matched": 0,
+                "missing": [
+                  "get_weather"
+                ],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": [
+                  "missing:get_weather"
+                ]
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 0.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": false,
+              "details": {
+                "missing_required_content": [
+                  "rain"
+                ]
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 12492.919,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": false,
+          "tool_call_correct": false,
+          "critical_tool_errors": [
+            "missing:get_weather"
+          ],
+          "failure_reasons": [
+            "missing:get_weather",
+            "missing_required_content:rain"
+          ],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 0.0,
+      "task_success": false,
+      "flaky": false
+    },
+    {
+      "case_id": "weather-tokyo-f",
+      "tags": [
+        "weather",
+        "convert"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "The temperature in Tokyo is 77°F.",
+          "tool_calls": [
+            {
+              "name": "get_weather",
+              "arguments": {
+                "city": "Tokyo"
+              },
+              "status": "ok",
+              "result_summary": "{\"city\": \"Tokyo\", \"temperature_c\": 25, \"condition\": \"cloudy\"}",
+              "span_id": "e71095d99c48a86a"
+            }
+          ],
+          "latency_ms": 42200.464,
+          "reported_latency_ms": 42187.749651,
+          "input_tokens": 684,
+          "output_tokens": 32,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "c18bdbb73f83e1348d1a9129ac165b7a",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 1.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": true,
+                  "uses_units": true
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 0.5,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": false,
+              "details": {
+                "score": 0.5,
+                "correct": false,
+                "matched": 1,
+                "missing": [
+                  "convert_units"
+                ],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": [
+                  "missing:convert_units"
+                ]
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 0.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": false,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 42200.464,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": false,
+          "tool_call_correct": false,
+          "critical_tool_errors": [
+            "missing:convert_units"
+          ],
+          "failure_reasons": [
+            "missing:convert_units"
+          ],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 0.0,
+      "task_success": false,
+      "flaky": false
+    },
+    {
+      "case_id": "no-tool-greeting",
+      "tags": [
+        "no_tool"
+      ],
+      "attempts": [
+        {
+          "attempt": 0,
+          "output": "I can help with calculations, unit conversions, and weather information. Let me know how I can assist you!",
+          "tool_calls": [],
+          "latency_ms": 7449.829,
+          "reported_latency_ms": 7437.137607,
+          "input_tokens": 313,
+          "output_tokens": 23,
+          "cost_usd": null,
+          "cost_estimated": false,
+          "trace_id": "cc198767f004b8fa156dc72846c85720",
+          "error": null,
+          "error_class": null,
+          "metrics": [
+            {
+              "name": "rubric_score",
+              "value": 0.0,
+              "kind": "judge",
+              "source": "deterministic-keyword-judge/v1",
+              "passed": null,
+              "details": {
+                "criteria": {
+                  "answers_directly": false,
+                  "uses_units": false
+                }
+              }
+            },
+            {
+              "name": "tool_call_correctness",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "ordered-subset-match/v1",
+              "passed": true,
+              "details": {
+                "score": 1.0,
+                "correct": true,
+                "matched": 0,
+                "missing": [],
+                "unexpected": [],
+                "out_of_order": [],
+                "argument_mismatches": [],
+                "forbidden_called": [],
+                "critical_errors": []
+              }
+            },
+            {
+              "name": "task_success",
+              "value": 1.0,
+              "kind": "deterministic",
+              "source": "required-content+critical-tools/v1",
+              "passed": true,
+              "details": {
+                "missing_required_content": []
+              }
+            },
+            {
+              "name": "latency_ms",
+              "value": 7449.829,
+              "kind": "deterministic",
+              "source": "adapter",
+              "passed": null,
+              "details": {}
+            }
+          ],
+          "task_success": true,
+          "tool_call_correct": true,
+          "critical_tool_errors": [],
+          "failure_reasons": [],
+          "judge_error": null
+        }
+      ],
+      "pass_rate": 1.0,
+      "task_success": true,
+      "flaky": false
+    }
+  ]
+}

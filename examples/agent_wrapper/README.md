@@ -12,7 +12,7 @@ It comes with two interchangeable backends and an 8-case dataset ([`datasets/ass
 | Backend | What it is | Typical result on `assistant-v1` |
 |---|---|---|
 | `rule` | A deterministic keyword-routed assistant with calculator, unit conversion and weather tools | 8/8 every time |
-| `ollama` | A **real tool-calling LLM agent** on local Ollama (`qwen3:1.7b` by default) | Varies. In our run it passed 5/8: it skipped the weather tool for London and converted °F in its head instead of using the tool |
+| `ollama` | A **real tool-calling LLM agent** on local Ollama (`qwen3:1.7b` by default) | Varies. In the [recorded run](results/ollama-qwen3-1.7b-assistant-v1.md) it passed 6/8: it answered London's weather without calling the weather tool, and converted °C to °F in its head instead of using the conversion tool |
 
 ## Run it
 
@@ -40,7 +40,11 @@ The output includes a `run_id`. From there, the usual workflow applies:
 - `analyze_agent_trace` works on any case's `trace_id`.
 - For a regression gate, capture a baseline from a `rule` run, evaluate the `ollama` run against it, and run `gate`.
 
-With the `ollama` backend, the 8 cases take about 1–2 minutes on a laptop.
+With the `ollama` backend, the 8 cases take about a minute on a laptop; MCP clients that send a progress token get a notification after each case.
+
+## Recorded run
+
+[`results/`](results/) holds a real evaluation of the `ollama` backend (`qwen3:1.7b`, run on 2026-12-04): the Markdown report and the full run JSON with every attempt's output, tool calls and failure reasons, exported with `agentops-toolkit export evaluation <run_id>`. Cost is `n/a` because the agent reports tokens but no price, and no per-token price is configured. Your own run may differ: the model is not deterministic.
 
 ## Wrapping your own agent
 
@@ -48,5 +52,5 @@ Replace `run_rule_based` / `run_ollama` with a function that calls your agent, a
 
 Before pointing this at a production agent:
 - **Tools really execute.** Run against staging or with mocked tools, never against production side effects.
-- **Credentials:** `AGENTOPS_AGENT_HEADERS` is sent with every request and never stored or logged. It is refused over plain HTTP unless the agent is on the same machine (loopback).
+- **Credentials:** `AGENTOPS_AGENT_HEADERS` is sent with every request and never stored or logged. It is refused over plain HTTP unless the agent is on the same machine (loopback), and it is only used when exactly one host is allow-listed; with several hosts, use `AGENTOPS_AGENT_HOST_HEADERS` to give each host its own headers.
 - **Single-turn only:** each case is one message and one answer. Multi-turn conversations aren't supported yet.
