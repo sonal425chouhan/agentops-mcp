@@ -1,6 +1,10 @@
-# Example: block a release when an agent change regresses against a stored baseline.
-# Copy to .github/workflows/ in the repository that owns the agent and adapt the
-# evaluation step to call your agent (http adapter + AGENTOPS_ALLOWED_AGENT_HOSTS).
+# Example: block a release when an agent change regresses against a committed baseline.
+# Copy to .github/workflows/ in the repository that owns the agent, then:
+#   1. start your agent (or its wrapper) in the "Start the agent" step;
+#   2. commit your dataset and a baseline exported with
+#      `agentops-toolkit baseline capture --run <known-good run> --output baselines/<name>.json`;
+#   3. point DATASET, BASELINE_FILE and POLICY_FILE at them.
+# The baseline travels with the code, so the gate works on a fresh runner.
 name: agent-release-gate
 
 on:
@@ -10,23 +14,27 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     env:
-      AGENTOPS_DATA_DIR: .agentops-data          # restore from cache/artifact storage in real use
-      BASELINE_ID: ${{ vars.AGENTOPS_BASELINE_ID }}
+      AGENTOPS_DATA_DIR: ${{ runner.temp }}/agentops-data
+      AGENTOPS_ALLOWED_AGENT_HOSTS: '["127.0.0.1"]'
+      AGENTOPS_AGENT_HEADERS: '{"Authorization": "Bearer ${{ secrets.AGENT_TOKEN }}"}'
+      AGENTOPS_DATASET_DIRS: '["examples/agent_wrapper/datasets"]'
+      AGENT_URL: http://127.0.0.1:8085/run
+      DATASET: assistant-v1
+      BASELINE_FILE: examples/ci/baselines/assistant-v1.json
+      POLICY_FILE: examples/ci/policy.json
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      # The agent's repository does not depend on the toolkit: install it as a tool.
-      # Replace the source with your toolkit location (git URL or path) and pin a version.
-      - run: uv tool install agentops-toolkit --from "git+https://example.invalid/your-org/agentops-toolkit@v0.1.0"
-      - name: Evaluate candidate
-        id: eval
+      # The agent's repository does not depend on the toolkit: install it as a tool, pinned.
+      - run: uv tool install agentops-toolkit --from "git+https://github.com/<you>/agentops-toolkit@<tag>"
+      - name: Start the agent
         run: |
-          RUN_ID=$(agentops-toolkit eval --dataset support-v1 --prompt-version v2 | jq -r .run_id)
-          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          python3 examples/agent_wrapper/server.py --backend rule --port 8085 --token "${{ secrets.AGENT_TOKEN }}" &
+          sleep 2
       - name: Release gate (exit 1 on block)
-        run: agentops-toolkit gate --baseline "$BASELINE_ID" --run "${{ steps.eval.outputs.run_id }}" --real
+        run: examples/ci/run_gate.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: agentops-reports
-          path: .agentops-data/exports/
+          path: ${{ runner.temp }}/agentops-data/exports/

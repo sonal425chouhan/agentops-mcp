@@ -26,6 +26,35 @@ jobs:
       - name: Demo smoke test
         run: uv run agentops-toolkit demo --json > /dev/null
 
+  release-gate:
+    # End-to-end: evaluate the example agent over HTTP on a fresh runner and gate it against
+    # the committed baseline, exactly as examples/ci/agent-release-gate.yml does.
+    runs-on: ubuntu-latest
+    needs: quality
+    env:
+      AGENTOPS_DATA_DIR: ${{ runner.temp }}/agentops-data
+      AGENTOPS_ALLOWED_AGENT_HOSTS: '["127.0.0.1"]'
+      AGENTOPS_AGENT_HEADERS: '{"Authorization": "Bearer ci-token"}'
+      AGENTOPS_DATASET_DIRS: '["examples/agent_wrapper/datasets"]'
+      AGENT_URL: http://127.0.0.1:8085/run
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - run: uv sync --frozen
+      - name: Start the example agent
+        run: |
+          uv run python examples/agent_wrapper/server.py --backend rule --port 8085 --token ci-token &
+          sleep 2
+      - name: Release gate
+        run: PATH="$PWD/.venv/bin:$PATH" examples/ci/run_gate.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-gate-report
+          path: ${{ runner.temp }}/agentops-data/exports/
+
   docker:
     runs-on: ubuntu-latest
     needs: quality

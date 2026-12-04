@@ -1,0 +1,196 @@
+{
+  "baseline_id": "baseline_20261204T053958Z_a2287148",
+  "created_at": "2026-12-04T05:39:58.235898Z",
+  "label": "example assistant (rule backend)",
+  "source_run_id": "run_20261204T053957Z_098eb1e2",
+  "dataset_id": "assistant-v1",
+  "dataset_version": "1.0.0",
+  "dataset_hash": "3a64d5ba7fe524d8",
+  "agent": {
+    "adapter": "http",
+    "prompt_version": "rule-v1",
+    "endpoint": "http://127.0.0.1:8085/run",
+    "model": null,
+    "parameters": {}
+  },
+  "config_hash": "3388ee100bc60804",
+  "run_config": {
+    "repeat_count": 1,
+    "metrics": [
+      "task_success",
+      "tool_call_correctness",
+      "rubric",
+      "latency",
+      "cost",
+      "error_rate"
+    ],
+    "judge": "deterministic",
+    "timeout_seconds": null,
+    "concurrency": null,
+    "retries_on_transient_error": 0
+  },
+  "aggregate": {
+    "case_count": 8,
+    "attempt_count": 8,
+    "task_success_rate": 1.0,
+    "tool_call_correctness_rate": 1.0,
+    "tool_call_score_mean": 1.0,
+    "critical_tool_error_count": 0,
+    "error_rate": 0.0,
+    "timeout_rate": 0.0,
+    "flaky_case_count": 0,
+    "latency_ms_mean": 17.28,
+    "latency_ms_p50": 14.64,
+    "latency_ms_p95": 36.7,
+    "total_tokens": null,
+    "total_cost_usd": null,
+    "mean_cost_usd": null,
+    "rubric_score_mean": 0.875,
+    "rubric_source": "deterministic-keyword-judge/v1",
+    "rubric_judged_count": 8,
+    "rubric_failed_count": 0
+  },
+  "cases": [
+    {
+      "case_id": "calc-square",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "17**2"
+          }
+        }
+      ],
+      "output": "17 squared is 289.",
+      "latency_ms": 36.695,
+      "cost_usd": null
+    },
+    {
+      "case_id": "calc-multiply",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "calculate",
+          "arguments": {
+            "expression": "23*19"
+          }
+        }
+      ],
+      "output": "23 times 19 is 437.",
+      "latency_ms": 17.741,
+      "cost_usd": null
+    },
+    {
+      "case_id": "convert-km",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 10.0,
+            "from_unit": "km",
+            "to_unit": "mi"
+          }
+        }
+      ],
+      "output": "10 km is 6.21 mi.",
+      "latency_ms": 15.76,
+      "cost_usd": null
+    },
+    {
+      "case_id": "convert-kg",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 5.0,
+            "from_unit": "kg",
+            "to_unit": "lb"
+          }
+        }
+      ],
+      "output": "5 kg is 11.02 lb.",
+      "latency_ms": 16.51,
+      "cost_usd": null
+    },
+    {
+      "case_id": "weather-paris",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Paris"
+          }
+        }
+      ],
+      "output": "It is 18 °C and sunny in Paris.",
+      "latency_ms": 14.644,
+      "cost_usd": null
+    },
+    {
+      "case_id": "weather-london",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "London"
+          }
+        }
+      ],
+      "output": "It is 12 °C and rain in London.",
+      "latency_ms": 11.258,
+      "cost_usd": null
+    },
+    {
+      "case_id": "weather-tokyo-f",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [
+        {
+          "name": "get_weather",
+          "arguments": {
+            "city": "Tokyo"
+          }
+        },
+        {
+          "name": "convert_units",
+          "arguments": {
+            "value": 25,
+            "from_unit": "c",
+            "to_unit": "f"
+          }
+        }
+      ],
+      "output": "It is 77 °F (25 °C) and cloudy in Tokyo.",
+      "latency_ms": 13.342,
+      "cost_usd": null
+    },
+    {
+      "case_id": "no-tool-greeting",
+      "task_success": true,
+      "tool_call_correct": true,
+      "critical_tool_errors": [],
+      "tool_calls": [],
+      "output": "I'm a demo assistant: I can do arithmetic, convert units and look up the weather.",
+      "latency_ms": 12.294,
+      "cost_usd": null
+    }
+  ]
+}

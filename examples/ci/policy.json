@@ -1,0 +1,9 @@
+{
+  "policy_id": "example-ci",
+  "version": "1",
+  "task_success_drop": {"warn": 0.02, "block": 0.05},
+  "critical_tool_regressions": {"block": 1},
+  "latency_p95_increase_pct": {"warn": null, "block": null},
+  "cost_increase_pct": {"warn": null, "block": null},
+  "output_drift_cases": {"warn": 1}
+}
