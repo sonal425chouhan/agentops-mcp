@@ -6,7 +6,7 @@ MCP client (Claude Desktop / Claude Code / Cursor / VS Code)
         ▼
 mcp/            MCPServer: tools, resources, prompts. Validates input, maps errors.
         ▼
-application/    EvaluationService · TraceService · RegressionService · reports · container
+application/    EvaluationService · TraceService · RegressionService · factories · redaction · reports · container
         ▼
 domain/         evaluation models + metrics · traces + analysis · regression · policies
         ▼
@@ -28,7 +28,7 @@ observability/  JSON logging to stderr with redaction
 | `mcp` | Protocol surface | application |
 | `cli`, `demo` | Entry points | application, mcp |
 
-`application/container.py` is the composition root. Tests build services the same way, with a temporary `data_dir`.
+`application/container.py` is the composition root. Tests build services the same way, with a temporary `data_dir`. `application/factories.py` builds agents and judges from settings (including per-host agent headers), `application/redaction.py` redacts attempts and spans before storage, and `application/reports.py` holds the Markdown/JSON export shared by the MCP `export_report` tool and the CLI `export` command.
 
 ## Shared identifiers (how the three tools connect)
 
@@ -51,7 +51,9 @@ generate_release_assessment(report_id) ──► ReleaseAssessment(policy_hash, 
 - Attempts are scored on the agent's raw output; outputs, tool-call arguments and result summaries are redacted only afterwards, before storage.
 - Retries happen only for errors the adapter marks transient (network errors, HTTP 5xx/429), and only up to `RunConfig.retries_on_transient_error` (default 0). Timeouts, whether from the run's per-case limit or the HTTP connect timeout, are recorded as `timeout` and never retried.
 - A judge failure is logged. It does not fail the case, and the rubric score is simply left out.
-- With an `idempotency_key`, the run ID is claimed with an atomic key file after the agent and judge have been built and before execution starts. A later call with the same key returns the stored run. If the run fails before it is stored, the key is released, so a corrected request can reuse it.
+- HTTP adapters measure latency around each call (the sample agent reports simulated latency). A timeout counts at the timeout value in the latency percentiles and in `timeout_rate`.
+- After each case, an optional progress callback is called; the MCP tool forwards it as `notifications/progress`. Errors in the callback are logged and never fail the run.
+- With an `idempotency_key`, the run ID is claimed with an atomic key file, together with a fingerprint of the request, after the agent and judge have been built and before execution starts. A later call with the same key and request returns the stored run; a different request is a conflict. If the run fails before it is stored, the key is released, and a claim older than `idempotency_claim_ttl_seconds` is treated as abandoned.
 
 ## Trace analysis rules
 

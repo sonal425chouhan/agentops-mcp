@@ -67,7 +67,9 @@ AGENTOPS_DATASET_DIRS='["examples/agent_wrapper/datasets"]' AGENTOPS_CASE_TIMEOU
 uv run agentops-toolkit eval --dataset assistant-v1 --adapter http --endpoint http://127.0.0.1:8085/run
 ```
 
-Against the real LLM the toolkit catches genuine mistakes. In a test run the model answered "Is it raining in London?" without calling the weather tool, and converted °C to °F in its head instead of using the conversion tool. Both fail deterministically, with the trajectory as evidence.
+Against the real LLM the toolkit catches genuine mistakes. In the [recorded run](examples/agent_wrapper/results/ollama-qwen3-1.7b-assistant-v1.md) (6 of 8 cases passed) the model answered "Is it raining in London?" without calling the weather tool, and converted °C to °F in its head instead of using the conversion tool. Both fail deterministically, with the trajectory as evidence.
+
+For HTTP agents, latency is measured by the toolkit around each call; an agent-reported value is kept separately as `reported_latency_ms`. Timeouts count toward p95 latency at the timeout value and are reported as `timeout_rate`. Cost comes from the agent, or is estimated from tokens only when `AGENTOPS_DEFAULT_INPUT_COST_PER_1K` and `AGENTOPS_DEFAULT_OUTPUT_COST_PER_1K` are both set (then marked `cost_estimated`). MCP clients that send a progress token receive a progress notification after each case.
 
 ```mermaid
 flowchart LR
@@ -127,11 +129,17 @@ CLI equivalent: `uv run agentops-toolkit eval --dataset my-agent-v1 --adapter ge
 
 ## Use it in CI
 
+A CI runner starts with an empty data directory, so the baseline is committed next to the agent and passed as a file:
+
 ```bash
-uv run agentops-toolkit gate --baseline <baseline_id> --run <candidate_run_id>
+agentops-toolkit baseline capture --run <known_good_run_id> --output baselines/my-agent.json   # once
+agentops-toolkit eval --dataset my-agent-v1 --adapter http --endpoint "$AGENT_URL"   # candidate; prints run_id
+agentops-toolkit gate --baseline-file baselines/my-agent.json --run <candidate_run_id> --policy policy.json
 ```
 
-Exit code `0` means pass, `1` means block, and `2` means an input or configuration error, so a typo can never look like a regression. A Markdown and JSON report is written for every decision. See [examples/ci/](examples/ci/) for a GitHub Actions workflow.
+Exit code `0` means pass, `1` means block, and `2` means an input or configuration error, so a typo can never look like a regression. A Markdown and JSON report is written for every decision (`agentops-toolkit export assessment <id>` re-exports one). [examples/ci/](examples/ci/) has a runnable script, a committed baseline and a GitHub Actions workflow; this repository's own CI runs that gate end to end.
+
+The release policy belongs to the server operator: `AGENTOPS_POLICY_FILE` sets it, and a policy passed by an MCP caller may only tighten it, never loosen it. The regression report includes a two-proportion p-value for the task-success change, so a drop on a small dataset can be read with its uncertainty.
 
 ## Architecture
 
@@ -153,15 +161,16 @@ How the three capabilities connect: every evaluation attempt gets a trace ID der
 - **Trajectory-aware scoring.** Tool calls are matched with an optimal in-order alignment, so a corrected retry or a reordered call is scored fairly rather than by naive position.
 - **Immutable artifacts.** Runs, traces, baselines and assessments are write-once (atomic `os.link`) and carry dataset and config hashes. A baseline from a different dataset is refused.
 - **Privacy by default.** Credentials, emails, JWTs and prompt content are redacted before storage and logging, but only after scoring, so redaction never changes a result. Agent auth headers are never persisted.
-- **Failure isolation.** One misbehaving case, a timeout or a broken judge never takes down a run. Failed runs never lock their idempotency key.
+- **Failure isolation.** One misbehaving case, a timeout or a broken judge never takes down a run.
+- **Safe retries.** An idempotency key is bound to a fingerprint of the request: repeating it returns the stored run, reusing it for a different request is refused, and a claim left by a crashed run expires after `AGENTOPS_IDEMPOTENCY_CLAIM_TTL_SECONDS`.
 - **Protocol hygiene.** Stdout carries only JSON-RPC. A test speaks raw JSON-RPC to the server to prove it, because the SDK's own client silently skips bad lines.
 
 The trade-offs, such as a file store before PostgreSQL and a lexical rather than semantic output comparison, are recorded in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Quality
 
-- **182 tests** across unit, integration, MCP protocol (in-memory and a real STDIO subprocess) and end-to-end. Coverage is **93%**, and CI requires at least 85%.
-- **Strict mypy** and Ruff, both enforced in CI. CI also runs a dependency audit, secret scanning and a Docker build with a demo smoke test.
+- Tests across unit, integration, MCP protocol (in-memory and a real STDIO subprocess) and end-to-end. CI requires at least 85% coverage.
+- **Strict mypy** and Ruff, both enforced in CI. CI also runs a dependency audit, secret scanning, a Docker build with a demo smoke test, and the [example release gate](examples/ci/) against a real HTTP agent.
 - **Pinned demo outcomes:** `demo/expected-results/summary.json` is checked by a test, so any behavior change is caught.
 
 ```bash
@@ -184,7 +193,8 @@ Full plan: [ROADMAP.md](ROADMAP.md) · current status: [docs/IMPLEMENTATION_PLAN
 - An evaluated agent's tools really execute, so use staging or mocked tools.
 - Only the STDIO transport is supported.
 - The output-drift check is lexical.
-- The release gate is simulated unless you run `gate --real` in your own CI.
+- Datasets are small, so a task-success change is reported with a p-value but the thresholds are absolute; treat a small-sample warn as a prompt to add cases.
+- Assessments are labelled simulated unless you run `gate --real`.
 
 ## Configuration and development
 
@@ -193,7 +203,10 @@ Settings are `AGENTOPS_*` environment variables, all listed with defaults in [.e
 | Variable | Purpose |
 |---|---|
 | `AGENTOPS_DATA_DIR` | Where artifacts and reports are stored (default `.agentops-data`) |
-| `AGENTOPS_ALLOWED_AGENT_HOSTS`, `AGENTOPS_AGENT_HEADERS` | Which agent hosts may be called, and their auth headers |
+| `AGENTOPS_ALLOWED_AGENT_HOSTS` | Which agent hosts may be called |
+| `AGENTOPS_AGENT_HOST_HEADERS`, `AGENTOPS_AGENT_HEADERS` | Auth headers per agent host; the global form is allowed only when exactly one host is allowed |
+| `AGENTOPS_POLICY_FILE` | Server-owned release policy (callers may only tighten it) |
+| `AGENTOPS_DEFAULT_INPUT_COST_PER_1K`, `AGENTOPS_DEFAULT_OUTPUT_COST_PER_1K` | Token prices for estimating cost when the agent reports none (unset: no estimate) |
 | `AGENTOPS_JUDGE_PROVIDER`, `AGENTOPS_JUDGE_MODEL` | Optional LLM judge (default: local Ollama `qwen3:1.7b`) |
 
 ```bash

@@ -4,7 +4,7 @@
 
 - **MCP client → server (STDIO).** The server process runs with the user's local permissions. STDIO has no authentication layer, so do not expose the server over a network transport. Streamable HTTP will be added only together with authentication and authorization (ROADMAP Phase 6).
 - **Tool annotations** (`read_only_hint`, …) are hints for clients. They are not access controls.
-- **Server → agent endpoints.** The `http` adapter refuses every host that is not in `AGENTOPS_ALLOWED_AGENT_HOSTS`. Redirects are not followed. No tool accepts shell commands or arbitrary file paths. Headers configured in `AGENTOPS_AGENT_HEADERS` (for example an API key) are sent with every agent request. They are never stored or logged, can't be set through MCP tool input, and are refused over plain HTTP unless the agent host is loopback.
+- **Server → agent endpoints.** The `http` adapter refuses every host that is not in `AGENTOPS_ALLOWED_AGENT_HOSTS`. Redirects are not followed. No tool accepts shell commands or arbitrary file paths. Headers configured per host in `AGENTOPS_AGENT_HOST_HEADERS` (for example an API key) are sent only to that host. The global `AGENTOPS_AGENT_HEADERS` is accepted only when exactly one agent host is allowed. Headers are never stored or logged, can't be set through MCP tool input, and are refused over plain HTTP unless the agent host is loopback.
 - **Server → LLM judge.** `judge="llm"` sends the case input, rubric and agent output to the configured judge endpoint. The default is local Ollama at `http://localhost:11434`; a remote `AGENTOPS_JUDGE_BASE_URL` sends that data off-host. Only point it at a service you trust. An optional `AGENTOPS_JUDGE_API_KEY` is sent as a Bearer token to that endpoint. `AGENTOPS_JUDGE_BASE_URL` must be an http(s) URL, and the key is refused over plain HTTP unless the host is loopback (`localhost`, `127.0.0.1`, `::1`). Redirects are not followed.
 
 ## Input validation and limits
@@ -27,7 +27,9 @@
 
 ## Release decisions
 
-Release gates use deterministic policy evaluation only. LLM judge output is never used as an input to a gate.
+Release gates use deterministic policy evaluation only. LLM judge output is never used as an input to a gate. The server's policy (`AGENTOPS_POLICY_FILE` or the default) cannot be loosened through MCP tool input: a caller-supplied policy may only tighten it.
+
+The LLM judge receives the agent's answer inside `<answer>` tags; closing tags in the answer are neutralized so an answer cannot break out of its section. This reduces, but does not remove, prompt-injection risk, which is one more reason judge output never gates.
 
 ## Reporting a vulnerability
 

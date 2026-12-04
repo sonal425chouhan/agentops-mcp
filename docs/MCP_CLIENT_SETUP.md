@@ -51,7 +51,9 @@ For agents that do not speak the toolkit's canonical HTTP contract, call `run_ag
 ```
 
 Presets are `fastapi_chat`, `openai_chat`, `ollama_chat` and `text_only`; `request` and `response`
-override preset fields. Keep `AGENTOPS_ALLOWED_AGENT_HOSTS` set to the agent host.
+override preset fields. Custom template values go under `parameters`. Keep `AGENTOPS_ALLOWED_AGENT_HOSTS` set to the agent host, and put its auth headers in `AGENTOPS_AGENT_HOST_HEADERS`.
+
+Long evaluations report progress after each case when the client sends a progress token.
 
 ## Troubleshooting
 
@@ -60,5 +62,7 @@ override preset fields. Keep `AGENTOPS_ALLOWED_AGENT_HOSTS` set to the agent hos
 | The client reports invalid JSON or the server disconnects | Something wrote to stdout. Make sure nothing in your environment prints on startup, such as a shell profile run by a wrapper script |
 | `Dataset 'x' not found` | Put `<id>.json` in `src/agentops_toolkit/samples/datasets/`, or set `AGENTOPS_DATASET_DIRS='["/path"]'` |
 | `Agent host … is not allowed` | Add the host to `AGENTOPS_ALLOWED_AGENT_HOSTS='["agent.internal"]'` |
+| `This idempotency key was already used for a different request` | The key was already used for another request. Use a new key |
+| `A caller-supplied policy may only tighten the server policy` | The policy passed to `generate_release_assessment` is looser than `AGENTOPS_POLICY_FILE`. Tighten it or change the server's policy file |
 | Rubric scores are missing when using `judge="llm"` | Check that Ollama is running at `AGENTOPS_JUDGE_BASE_URL` (default `http://localhost:11434`) and the model is installed (`ollama pull qwen3:1.7b`), or use `judge="deterministic"`. Judge failures do not fail the case. |
 | `judge='llm' ... requires AGENTOPS_JUDGE_MODEL` with LiteLLM | Set `AGENTOPS_JUDGE_MODEL`, install `litellm`, or switch to the default Ollama provider. |

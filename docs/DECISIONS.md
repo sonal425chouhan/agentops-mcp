@@ -39,3 +39,19 @@ MCP is the only interface. There is no async job queue yet, because evaluation r
 ## D8 — Ollama as the default optional LLM judge
 
 `judge="llm"` uses a local Ollama server by default (`qwen3:1.7b` at `http://localhost:11434`). This keeps the LLM judge credential-free for local development while leaving the deterministic keyword judge as the default for the demo, tests and CI. The Ollama adapter uses the existing `httpx` dependency and the `/api/chat` endpoint with JSON output; LiteLLM remains an optional provider for hosted models. As with every judge, the result is labelled `kind="judge"` and never participates in deterministic metrics or release gates.
+
+## D9 — Idempotency keys are bound to the request
+
+A key stores a fingerprint of the request (every field except the key itself). Repeating the same request returns the stored run; reusing the key for a different request is a conflict, so a client bug can't silently return an unrelated run. A claim whose run never completed (for example, the process was killed) is released after `AGENTOPS_IDEMPOTENCY_CLAIM_TTL_SECONDS` (default 6 h). Key files are the only non-artifact state in the store; artifacts themselves stay write-once.
+
+## D10 — The server owns the release policy
+
+`AGENTOPS_POLICY_FILE` (or the built-in default) is the policy of record. A policy passed through `generate_release_assessment` may only tighten it: a lower threshold, or a rule enabled that the server disables. A looser policy is refused. The CLI `gate --policy` is trusted, because whoever runs the CLI already controls the server configuration. The assessment records `policy_source`: `default` (built-in thresholds), `server` (`AGENTOPS_POLICY_FILE`), `caller` (MCP input) or `file` (CLI `--policy`).
+
+## D11 — Agent credentials are scoped per host
+
+`AGENTOPS_AGENT_HOST_HEADERS` maps each allowed host to its own headers. The global `AGENTOPS_AGENT_HEADERS` is accepted only when exactly one agent host is allowed, so a token meant for one agent can never be sent to another.
+
+## D12 — Measured latency, censored timeouts, opt-in cost estimates
+
+For HTTP agents, latency is the toolkit's own wall-clock measurement around each call; the agent's self-reported number is kept as `reported_latency_ms` but no longer feeds the gate, because an agent could under-report. A timed-out attempt counts at the timeout value in p50/p95 (a censored observation) instead of being dropped, which would make a slower agent look faster. Cost is estimated from tokens only when both prices are configured, and such attempts are marked `cost_estimated`; otherwise cost is reported as missing instead of inventing a price. The in-process sample agent is the exception: it keeps its simulated latency (D4), so the demo stays reproducible.
